@@ -12,8 +12,15 @@ namespace OneBrain.Core
     {
         public readonly PlayerId Id;
         public readonly string DisplayName;
+        /// <summary>Server-driven seat filler. Its channels are vacant (teammates may pilot them); it votes and may be Saboteur.</summary>
+        public readonly bool IsBot;
 
         internal Role Role = Role.Crew;
+        /// <summary>
+        /// Server-side read of the secret role, for trusted host code (bots, results, per-recipient
+        /// snapshots). Never serialize this for a client except through the audience-filtered paths.
+        /// </summary>
+        public Role ServerRole => Role;
         public bool Connected = true;
         public bool Eliminated;
         /// <summary>Left permanently (grace period expired).</summary>
@@ -23,10 +30,11 @@ namespace OneBrain.Core
         public int SessionEpoch;
         public readonly List<BodyChannel> AssignedChannels = new List<BodyChannel>();
 
-        public PlayerSession(PlayerId id, string displayName)
+        public PlayerSession(PlayerId id, string displayName, bool isBot = false)
         {
             Id = id;
             DisplayName = displayName ?? id.ToString();
+            IsBot = isBot;
         }
 
         /// <summary>May currently drive body channels and vote.</summary>
@@ -46,10 +54,10 @@ namespace OneBrain.Core
         public IReadOnlyList<PlayerSession> All => _ordered;
         public int Count => _ordered.Count;
 
-        public PlayerSession Add(PlayerId id, string name)
+        public PlayerSession Add(PlayerId id, string name, bool isBot = false)
         {
             if (_byId.ContainsKey(id)) throw new ArgumentException("Duplicate player " + id);
-            var s = new PlayerSession(id, name);
+            var s = new PlayerSession(id, name, isBot);
             _byId.Add(id, s);
             _ordered.Add(s);
             return s;

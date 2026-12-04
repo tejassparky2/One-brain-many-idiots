@@ -30,8 +30,8 @@ namespace OneBrain.Core
             map.Tasks.Add(new TaskDefinition
             {
                 Id = "gather_ingredients",
-                Description = "Collect a carrot, a tomato and an onion into the prep bowl.",
-                Steps = new[] { "Carrot in prep bowl", "Tomato in prep bowl", "Onion in prep bowl" },
+                Description = "Collect a carrot, a tomato and an onion into the prep bowl (any order).",
+                Steps = new[] { "First ingredient in the prep bowl", "Second ingredient in the prep bowl", "Third ingredient in the prep bowl" },
                 CheckpointAfterSteps = new[] { 0, 1, 2 },
                 RequiredObjects = new[] { "carrot", "tomato", "onion", "prep_bowl" },
                 Interactions = InteractionType.Grab | InteractionType.Carry | InteractionType.Navigate,
@@ -74,14 +74,14 @@ namespace OneBrain.Core
                 Id = "serve_customer",
                 Description = "Ladle soup into the bowl and carry it two-handed to the impatient customer.",
                 Prerequisites = new[] { "cook_soup" },
-                Steps = new[] { "Soup ladled into bowl", "Bowl carried to counter", "Bowl handed to customer" },
-                CheckpointAfterSteps = new[] { 0 },
+                Steps = new[] { "Soup ladled into bowl", "Bowl carried to the service hatch", "Bowl placed in front of the right customer" },
+                CheckpointAfterSteps = Array.Empty<int>(), // a spilled or broken bowl must be re-filled
                 RequiredObjects = new[] { "soup_bowl", "ladle", "customer_counter" },
                 Interactions = InteractionType.TwoHanded | InteractionType.Carry | InteractionType.Navigate | InteractionType.Balance,
                 RequiresMeetingSlotsPassed = 1, // the finale always happens after the first meeting
                 SabotageTags = new[] { "soup_bowl", "fragile" },
                 FailureConditions = "Bowl dropped or delivered to the wrong customer.",
-                RecoveryConditions = "Re-ladle from the pot (checkpoint keeps the ladled state).",
+                RecoveryConditions = "A clean bowl appears on the shelf; re-ladle from the pot.",
                 Difficulty = 3,
             });
             map.Tasks.Add(new TaskDefinition

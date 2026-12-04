@@ -178,7 +178,7 @@ namespace OneBrain.Core
             var cs = _channels[(int)ch];
             if (!cs.Owner.IsValid) return false; // never-owned channels (4p Head/Torso) stay on assistance
             var owner = _players.Get(cs.Owner);
-            return owner.Eliminated || owner.Departed;
+            return owner.Eliminated || owner.Departed || owner.IsBot;
         }
 
         internal void SetPilot(BodyChannel ch, PlayerId pilot)
@@ -213,6 +213,8 @@ namespace OneBrain.Core
             return false;
         }
 
+        private bool IsBot(PlayerId p) => _players.TryGet(p, out var s) && s.IsBot;
+
         private bool CanDrive(PlayerId p) => p.IsValid && _players.TryGet(p, out var s) && s.IsActive && !IsHijackingElsewhere(p);
 
         private void Refresh(BodyChannel ch)
@@ -223,7 +225,7 @@ namespace OneBrain.Core
 
             if (!InputsEnabled) { source = ControlSource.Frozen; controller = PlayerId.None; }
             else if (cs.Hijacker.IsValid && _players.TryGet(cs.Hijacker, out var hj) && hj.IsActive) { source = ControlSource.Hijacker; controller = cs.Hijacker; }
-            else if (CanDrive(cs.Owner)) { source = ControlSource.Owner; controller = cs.Owner; }
+            else if (CanDrive(cs.Owner) && !IsBot(cs.Owner)) { source = ControlSource.Owner; controller = cs.Owner; }
             else if (CanDrive(cs.Pilot)) { source = ControlSource.Pilot; controller = cs.Pilot; }
             else { source = ControlSource.AutomaticAssist; controller = PlayerId.None; }
 

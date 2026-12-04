@@ -69,7 +69,8 @@ namespace OneBrain.Core
     {
         public PlayerId Id;
         public string Name;
-        public PlayerSlot(PlayerId id, string name) { Id = id; Name = name; }
+        public bool IsBot;
+        public PlayerSlot(PlayerId id, string name, bool isBot = false) { Id = id; Name = name; IsBot = isBot; }
     }
 
     public enum PilotRequestResult { Accepted = 0, WrongPhase, NotActive, ChannelNotVacant, ChannelTaken, AlreadyPiloting }
@@ -110,6 +111,8 @@ namespace OneBrain.Core
         public bool SaboteurIdentified { get; private set; }
         public bool SaboteurDeparted { get; private set; }
         public MatchResult Result { get; private set; }
+        /// <summary>Room option: when false, only humans can be dealt the Saboteur role. Set before roles are assigned.</summary>
+        public bool BotsMayBeSaboteur { get; set; } = true;
 
         public int MissionTicksRemaining => Math.Max(0, Config.MissionTicks - ActiveTick);
         /// <summary>Whether server physics should step and accept body input.</summary>
@@ -125,7 +128,11 @@ namespace OneBrain.Core
             Config = config.Clone();
             Map = map;
             _history = history;
-            foreach (var p in players) Players.Add(p.Id, p.Name);
+            foreach (var p in players)
+            {
+                Players.Add(p.Id, p.Name, p.IsBot);
+                if (p.IsBot) _loaded.Add(p.Id);
+            }
 
             var root = new DeterministicRandom(seed);
             _roleRng = root.Fork(1);
@@ -255,9 +262,15 @@ namespace OneBrain.Core
         private void EnterRoleAssignment()
         {
             var ids = new List<PlayerId>();
-            foreach (var p in Players.All) ids.Add(p.Id);
+            var eligible = new List<PlayerId>();
+            foreach (var p in Players.All)
+            {
+                ids.Add(p.Id);
+                if (BotsMayBeSaboteur || !p.IsBot) eligible.Add(p.Id);
+            }
+            if (eligible.Count == 0) eligible = ids;
 
-            var saboteur = RoleAssignmentService.PickSaboteur(ids, _history, _roleRng);
+            var saboteur = RoleAssignmentService.PickSaboteur(eligible, _history, _roleRng);
             Players.Get(saboteur).Role = Role.Saboteur;
 
             var channels = RoleAssignmentService.AssignChannels(ids, _channelRng);
@@ -487,9 +500,13 @@ namespace OneBrain.Core
             }
 
             if (Phase == MatchPhase.Loading) return;
-            int crewLeft = 0;
-            foreach (var p in Players.All) if (p.InMatch && p.Role == Role.Crew) crewLeft++;
-            if (crewLeft == 0) End(MatchOutcome.Aborted, MatchEndReason.NotEnoughPlayers);
+            int crewLeft = 0, humansLeft = 0;
+            foreach (var p in Players.All)
+            {
+                if (p.InMatch && p.Role == Role.Crew) crewLeft++;
+                if (p.InMatch && !p.IsBot) humansLeft++;
+            }
+            if (crewLeft == 0 || humansLeft == 0) End(MatchOutcome.Aborted, MatchEndReason.NotEnoughPlayers);
         }
 
         /// <summary>Host left without migration, or any other unrecoverable interruption.</summary>

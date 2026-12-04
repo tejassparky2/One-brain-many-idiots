@@ -71,7 +71,7 @@ namespace OneBrain.Core
             get
             {
                 if (InMatch || _members.Count < RoleAssignmentService.MinPlayers) return false;
-                foreach (var m in _members) if (!_ready.Contains(m.Id)) return false;
+                foreach (var m in _members) if (!m.IsBot && !_ready.Contains(m.Id)) return false;
                 return true;
             }
         }
