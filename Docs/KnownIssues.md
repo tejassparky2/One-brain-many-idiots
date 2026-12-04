@@ -4,7 +4,17 @@
 - **E1. Not compiled by Unity.** The core is built with the .NET 8 SDK against netstandard2.1 and
   C# 9 to match Unity 6's profile. It has not been opened in a Unity Editor, and the asmdef files
   have not been loaded by Unity.
-- **E2. No physics, networking, UI, art or audio exists yet.** Everything "funny" is still unproven.
+- **E2. Nobody has played it.** The browser edition has physics, networking, UI and audio, but
+  only automated tests and scripted browser clients have used it. Whether it is funny, readable
+  or fair is unknown until people play it.
+- **E4. Browser coverage.** Tested only in headless Chromium with software WebGL (SwiftShader).
+  Firefox, Safari, mobile browsers and real GPUs are untested. Rendering performance was not
+  profiled.
+- **E5. Gamepads untested.** The Gamepad API mapping (sticks, triggers, Y to swap) is written
+  but has never run against real hardware.
+- **E6. Docker image never built.** The Dockerfile's file set was published and run outside Docker,
+  but no Docker daemon was available, so `docker build` has not been run.
+- **E7. Sound effects not listened to.** They are synthesized at runtime and were never checked by ear.
 - **E3. Research links in the original brief were not re-verified** in this session.
 
 ## Design risks found while building
@@ -25,7 +35,36 @@
 - **D5. Victims may appear in their own trace's candidate list as a decoy.** This is intentional
   (more ambiguity for others), but players may find it confusing. Revisit after playtests.
 
+## Browser edition limitations
+- **B1. No client-side prediction or lag compensation.** Control latency is the round-trip time plus
+  about 90 ms of interpolation. That is fine on a LAN but untested over the internet. Packet loss and jitter
+  were not simulated.
+- **B2. 2D simulation, 3D presentation.** The body is a top-down assisted-ragdoll model, not a
+  rigid-body 3D ragdoll. Objects never stack, nothing tips over, and heights are visual only.
+- **B3. Crew bots are passive.** They never move the body: their limbs are on automatic assistance
+  and can be piloted. Saboteur bots hijack on a timer and make the stolen limb flail. Bots vote
+  with the humans' majority. None of this resembles a real player.
+- **B4. One screen cannot keep secrets.** With several local players, briefings use hold-to-peek
+  and the Saboteur panel only shows while H is held, but anyone can still look.
+- **B5. Head information with 4 players.** With 4 players the Head is on assistance, so everyone
+  sees the recipe and the customer, and the "the Head might lie" mechanic only exists with 5–6
+  players.
+- **B6. Catching the Saboteur does not win the match.** Removing the Saboteur stops hijacks, but
+  the crew must still serve the soup before time runs out (GameDesign §9). In the scripted browser
+  run the Saboteur was voted out and still won on time. Playtests should decide whether this feels
+  fair or anticlimactic.
+- **B7. Single process, in-memory.** Rooms live in one server process with no persistence and no
+  accounts. Resume tokens in `sessionStorage` are the only identity, and anyone with the room code can
+  join or spectate.
+- **B8. D1 is visible in the browser edition.** While hijacking, the Saboteur's own channel goes to
+  automatic assistance, exactly as the rules core specifies (the browser test observed the saboteur
+  driving only the stolen channel).
+
 ## Security notes
+- **S0. Browser edition.** The server is authoritative and the only process that knows the roles.
+  Clients receive hidden information only through the paths listed in `BrowserEdition.md` §3.
+  There is no TLS termination built in: put the server behind HTTPS (the client switches to `wss:`
+  automatically) when it is exposed to the internet.
 - **S1. Listen-server hosts can see hidden state.** Fine for friends-only private rooms; dedicated
   servers are required before any ranked or public play.
 - **S2.** `PlayerId` must come from the transport's authenticated connection. Any adapter that

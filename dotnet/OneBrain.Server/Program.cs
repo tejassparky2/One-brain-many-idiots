@@ -38,6 +38,7 @@ namespace OneBrain.Server
                 OnPrepareResponse = ctx => ctx.Context.Response.Headers["Cache-Control"] = "no-cache",
             });
 
+            app.MapGet("/layout.json", () => Results.Json(GameRoom.LayoutJson()));
             app.MapGet("/healthz", () => Results.Json(new { ok = true, rooms = server.RoomCount, ticks = server.TicksRun }));
 
             app.Map("/ws", async context =>

@@ -61,10 +61,10 @@ namespace OneBrain.Game.Rooms
                     c.LoadingTimeoutSeconds = 10f;
                     c.RoleRevealSeconds = 1f;
                     c.WarmupSeconds = 1f;
-                    c.MissionDurationSeconds = 40f;
-                    c.MeetingTimesSeconds = new[] { 12f };
-                    c.DiscussionSeconds = 3f;
-                    c.VotingSeconds = 4f;
+                    c.MissionDurationSeconds = 60f;
+                    c.MeetingTimesSeconds = new[] { 25f };
+                    c.DiscussionSeconds = 5f;
+                    c.VotingSeconds = 8f;
                     c.ResolutionSeconds = 1f;
                     c.InitialProtectionSeconds = 2f;
                     c.HijackCooldownSeconds = 4f;

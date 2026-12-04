@@ -511,7 +511,7 @@ namespace OneBrain.Game.Rooms
             }
         }
 
-        private static Dictionary<string, object> LayoutJson()
+        public static Dictionary<string, object> LayoutJson()
         {
             object P(Vec2 v) => new[] { Protocol.R(v.X), Protocol.R(v.Y) };
             return new Dictionary<string, object>
