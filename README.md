@@ -2,24 +2,39 @@
 
 > Six players. One body. One traitor. Zero coordination.
 
-![Title screen](Docs/screenshots/title.png)
-![Gameplay with effects](Docs/screenshots/gameplay.png)
+![Godot edition title](Docs/screenshots/godot-title.png)
+![Godot edition couch match](Docs/screenshots/godot-match.png)
 
-<sub>Headless-Chromium screenshots. The second one triggers several effects at once for the picture.</sub>
+<sub>Godot edition, rendered by the game (Forward+) on a software Vulkan driver. The second shot shows a couch match with the Saboteur holding Peek.</sub>
 
 An online party game where 4–6 friends each control one body part of a single wobbly character
 while cooking soup. One player is secretly the **Saboteur** and can briefly **hijack** someone
 else's limb, cause an "accident" and let them take the blame.
 
-**There is a playable game in this repository: the browser edition.** It's an ASP.NET Core server
-running the authoritative rules plus a kitchen physics simulation, and a Three.js client in the
-browser. The Unity version described in the original brief is still not built. The environment
-this was written in cannot run the Unity Editor, so that work is limited to the engine-free rules
-package Unity would use.
+**There are two playable editions in this repository:**
+
+- **Godot edition (PC, Steam target)**: Godot 4.7 C# with Jolt physics. A physics-driven active
+  ragdoll where every limb is a separate player's channel, a 3D kitchen, couch matches with bots,
+  a solo Practice kitchen, synthesised sound, streamer mode and Steam hooks. Windows and Linux
+  builds export. See [`Docs/GodotEdition.md`](Docs/GodotEdition.md) and the release checklist in
+  [`Docs/Steam.md`](Docs/Steam.md). Online play is not done yet; it is first on the roadmap.
+- **Browser edition**: online multiplayer today. An ASP.NET Core server runs the authoritative
+  rules and a 2D kitchen simulation, and a Three.js client renders it in the browser.
+
+Both editions share the same engine-free C# rules package. The Unity version from the original
+brief was replaced by Godot, at the project owner's request.
 
 ---
 
 ## Play it
+
+### Godot edition (PC)
+
+Requires the .NET 8 SDK and Godot 4.7 .NET. Run `godot --path godot` (or open `godot/project.godot`
+in the editor). **Practice kitchen** is the solo mode (mouse + keyboard or gamepad drives the whole
+body). **Party match** is local couch play for 4–6 seats (keyboard + gamepads, bots fill seats).
+
+### Browser edition (online)
 
 Requires the .NET 8 SDK.
 
@@ -79,6 +94,11 @@ G ping, B bookmark, Enter chat, 1–6 hijack (Saboteur).
 | Fun, balance, readability for real people | **Unknown.** No human has played it. | Needs playtests |
 | Network conditions (latency/loss/jitter), client prediction | **Not done.** The client renders server snapshots with ~90 ms interpolation and no prediction | Planned |
 | Voice chat | **Not done** (text chat, emotes and pings only) | — |
+| Godot edition: active ragdoll, 3D kitchen task rules, couch match flow | Implemented, verified headless | `--test=ragdoll`, `--test=kitchen` (every required task done by the ragdoll's hands), `--test=match` (full match). All PASS, including in the exported Linux binary |
+| Godot edition: visuals, UI, effects, synthesised audio | Implemented; **checked only in software-rendered screenshots** | `Docs/screenshots/godot-*.png`, Known issues G5 |
+| Godot exports (Windows x86_64, Linux x86_64) | Both built. **Linux run; Windows never launched** | `Docs/GodotEdition.md#export` |
+| Steam (achievements, rich presence) | Code in place; **never run against Steam**; needs your App ID | `Docs/Steam.md`, Known issues G3 |
+| Godot online multiplayer, Steam lobbies, audience features | **Not done** (roadmap) | `Docs/Steam.md` |
 | Unity 6 project, NGO transport, 3D active ragdoll | **Not started.** The rules package is written for Unity 6 (netstandard2.1, C# 9, `noEngineReferences`) but has never been opened in Unity | Needs a machine with Unity |
 
 The full list of limitations and design risks is in [`Docs/KnownIssues.md`](Docs/KnownIssues.md).
@@ -99,11 +119,20 @@ dotnet/
   OneBrain.Server/              ASP.NET Core host: /ws, /healthz, /layout.json, static client
     wwwroot/                    Browser client (ES modules, Three.js vendored in vendor/)
   OneBrain.Sim/                 Narrated headless rules-only match
+godot/                          Godot 4.7 C# edition (PC / Steam target)
+  scripts/Body/                 Active ragdoll, chef look, props
+  scripts/World/                Kitchen set, task rules on physics, camera, customers
+  scripts/Game/                 Session host, input, practice bridge, settings
+  scripts/UI/, scripts/FX/      HUD and screens; particles, pop-ups, synthesised audio
+  scripts/Platform/             Steam service
+  scripts/Tests/                Headless ragdoll / kitchen / match tests
 e2e/                            Playwright browser tests (multi-client, local seats, spectator, resume)
 Docs/
   GameDesign.md                 Rules as implemented, numbers, open questions
   TechnicalDesign.md            Architecture and decision records (rules core)
   BrowserEdition.md             Simulation, server, protocol and client design
+  GodotEdition.md               Godot edition: modes, controls, architecture, tests, export
+  Steam.md                      Steam release checklist and roadmap
   EdgeCases.md                  Edge cases from the brief, with test names
   KnownIssues.md                Limitations and design risks
 ```

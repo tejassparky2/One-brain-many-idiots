@@ -67,6 +67,24 @@
   It then reaches about 18 fps, measured with one headless page. `?gfx=high` or `?gfx=low` overrides the
   detection. Input is sent once per frame, so a very slow machine also adds input latency.
 
+## Godot edition limitations
+- **G1. Online play is not implemented yet.** Matches run on one machine (couch play). Every peek,
+  hijack menu and private note appears on the shared screen while that player holds Peek, so the
+  others must look away. Online play with per-player screens is roadmap item 1 in `Steam.md`.
+- **G2. Solo play is Practice only.** In a match, bots never drive the body. One person plus three
+  bots controls at most two limbs, and the rest are on auto-assist. A real match needs several people.
+- **G3. Steam code never ran against Steam.** It compiles and is a no-op here. The Windows export
+  was built but never launched (no Windows machine).
+- **G4. Physics tuned headless only.** Ragdoll gains, grab radii, the burner centring and spill
+  thresholds were tuned against the headless tests, not against people with gamepads. Expect
+  tuning after the first playtests. Frame-rate spikes beyond 8 physics steps per frame slow the
+  simulation down rather than making it unstable.
+- **G5. Screenshots come from a software renderer** (lavapipe Vulkan, Forward+). Real-GPU
+  performance and look are unverified. SSAO and shadows are on in *High quality*.
+- **G6. The kitchen test helps the hands.** Some tools are snapped into a hand at the start of a
+  step, so the test proves the rules work on physics state, not that a human finds each step easy.
+- **G7. No graphics or keybinding menus yet** (quality toggle and volume only). No localisation.
+
 ## Security notes
 - **S0. Browser edition.** The server is authoritative and the only process that knows the roles.
   Clients receive hidden information only through the paths listed in `BrowserEdition.md` §3.

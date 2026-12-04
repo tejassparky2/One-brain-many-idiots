@@ -1,0 +1,23 @@
+<Project Sdk="Godot.NET.Sdk/4.7.0">
+  <!-- Godot 4.7 (.NET) game. The rules core is the same engine-free package the browser server uses. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <RootNamespace>OneBrain.Godot</RootNamespace>
+    <Nullable>disable</Nullable>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../dotnet/OneBrain.Core/OneBrain.Core.csproj" />
+    <!-- kitchen layout, match presets, bots and awards shared with the browser server -->
+    <ProjectReference Include="../dotnet/OneBrain.Game/OneBrain.Game.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Steamworks (Windows 64-bit). Without Steam running, or on other platforms, SteamService is a no-op. -->
+    <PackageReference Include="Facepunch.Steamworks" Version="2.3.3" GeneratePathProperty="true" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- the native Steam API has to sit next to the game assembly -->
+    <None Include="$(PkgFacepunch_Steamworks)/content/steam_api64.dll" Link="steam_api64.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Condition="Exists('$(PkgFacepunch_Steamworks)/content/steam_api64.dll')" />
+  </ItemGroup>
+</Project>
