@@ -2,6 +2,11 @@
 
 > Six players. One body. One traitor. Zero coordination.
 
+![Title screen](Docs/screenshots/title.png)
+![Gameplay with effects](Docs/screenshots/gameplay.png)
+
+<sub>Headless-Chromium screenshots. The second one triggers several effects at once for the picture.</sub>
+
 An online party game where 4–6 friends each control one body part of a single wobbly character
 while cooking soup. One player is secretly the **Saboteur** and can briefly **hijack** someone
 else's limb, cause an "accident" and let them take the blame.
@@ -68,6 +73,7 @@ G ping, B bookmark, Enter chat, 1–6 hijack (Saboteur).
 | Rooms and server (lobby, host transfer, ready-up, bots, resume tokens, spectators, chat/emotes/pings, awards, highlights, predictions) | Implemented, verified | `RoomTests`, including a JSON-level hidden-information leak test |
 | WebSocket host (ASP.NET Core) | Implemented, verified | Browser runs below |
 | Browser client (Three.js; HUD, briefing, meeting/voting, results, spectator mode, settings, synthesized SFX) | Implemented, verified in headless Chromium | `e2e/four-clients.js`, `e2e/local-spectator-resume.js` |
+| Visuals: cartoon chef with procedural IK animation, dressed kitchen, customers, particle effects, themed UI | Implemented; **checked only in headless screenshots** (software WebGL), not on a real GPU | Known issues B9, B10 |
 | Local multiplayer on one screen (keyboard split, gamepads) | Keyboard split verified; **gamepad code untested with real hardware** | `e2e/local-spectator-resume.js` |
 | Dockerfile | Build inputs verified by publishing from an identical file set; **`docker build` itself not run** (no Docker daemon available) | — |
 | Fun, balance, readability for real people | **Unknown.** No human has played it. | Needs playtests |

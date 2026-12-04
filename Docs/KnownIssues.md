@@ -59,6 +59,13 @@
 - **B8. D1 is visible in the browser edition.** While hijacking, the Saboteur's own channel goes to
   automatic assistance, exactly as the rules core specifies (the browser test observed the saboteur
   driving only the stolen channel).
+- **B9. The look is checked only in screenshots.** The cartoon visuals (chef rig, kitchen set, effects,
+  UI theme) were reviewed in headless Chromium screenshots with software WebGL. They have not been seen
+  on a real GPU or a phone, and nobody has judged whether the animation reads well in play.
+- **B10. Software WebGL gets a reduced look.** With SwiftShader or llvmpipe (headless browsers, some VMs)
+  the client turns off shadows, outlines and environment reflections and renders at 0.6 resolution.
+  It then reaches about 18 fps, measured with one headless page. `?gfx=high` or `?gfx=low` overrides the
+  detection. Input is sent once per frame, so a very slow machine also adds input latency.
 
 ## Security notes
 - **S0. Browser edition.** The server is authoritative and the only process that knows the roles.

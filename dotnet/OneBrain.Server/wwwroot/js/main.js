@@ -313,7 +313,7 @@ function viewState() {
   if (A.b && B.b) {
     const L = (x, y) => [lerp(x[0], y[0], k), lerp(x[1], y[1], k)];
     v.body = Object.assign({}, B.b, {
-      p: L(A.b.p, B.b.p), f: lerpAngle(A.b.f, B.b.f, k), h: lerpAngle(A.b.h, B.b.h, k), bal: lerp(A.b.bal, B.b.bal, k),
+      p: L(A.b.p, B.b.p), v: L(A.b.v, B.b.v), st: Math.abs(B.b.st - A.b.st) < 2 ? lerp(A.b.st, B.b.st, k) : B.b.st, f: lerpAngle(A.b.f, B.b.f, k), h: lerpAngle(A.b.h, B.b.h, k), bal: lerp(A.b.bal, B.b.bal, k),
       hd: B.b.hd.map((h, i) => [lerp(A.b.hd[i][0], h[0], k), lerp(A.b.hd[i][1], h[1], k), h[2], h[3], h[4]]),
       ft: B.b.ft.map((f, i) => [lerp(A.b.ft[i][0], f[0], k), lerp(A.b.ft[i][1], f[1], k), lerp(A.b.ft[i][2], f[2], k)]),
     });
@@ -482,6 +482,21 @@ function renderPredict() {
   $('predict-btn').onclick = () => { p0.conn.send({ t: 'predict', p: +$('predict-sel').value }); $('hud-predict').innerHTML = '<span class="muted">Guess locked in. Revealed at the end.</span>'; };
 }
 
+function confettiRain(n = 90) {
+  const colors = ['#ff6b6b', '#ffd43b', '#69db7c', '#4dabf7', '#da77f2', '#ff922b'];
+  for (let i = 0; i < n; i++) {
+    const d = document.createElement('div');
+    d.className = 'confetti';
+    d.style.left = Math.random() * 100 + 'vw';
+    d.style.background = colors[i % colors.length];
+    d.style.animationDuration = 2.2 + Math.random() * 2.2 + 's';
+    d.style.animationDelay = Math.random() * 0.8 + 's';
+    d.style.transform = 'rotate(' + Math.random() * 360 + 'deg)';
+    document.body.appendChild(d);
+    setTimeout(() => d.remove(), 5500);
+  }
+}
+
 // ======================================================================= briefing
 function showBriefing() {
   const cards = app.seats.filter((s) => s.role).map((s) => {
@@ -552,6 +567,7 @@ function showResults(msg) {
     html += '<p style="text-align:center;font-size:1.3em">The Saboteur was ' + (r.saboteur >= 0 ? tag(r.saboteur) : '?') + (r.identified ? ', and got caught.' : '.') + '</p>';
     html += '<p style="text-align:center" class="muted">Tasks ' + r.tasksDone + '/' + r.tasks + ' · ' + clock(r.seconds) + ' of cooking · sabotage score ' + r.sabotageScore + '</p>';
     sfx.play(won ? 'win' : 'lose');
+    if (won && !settings.reduced) confettiRain();
   }
   if (msg.awards.length) html += '<h3>Awards</h3><div class="awards">' + msg.awards.map((a) => '<div class="award"><div class="t">' + esc(a.title) + '</div>' + tag(a.p) + '<div class="muted small">' + esc(a.blurb) + '</div></div>').join('') + '</div>';
   if (r && r.hijacks.length) html += '<h3>What really happened: hijacks</h3><ul class="list timeline">' + r.hijacks.map((h) => '<li>' + h.at + ' <span class="hj">HIJACK</span> ' + tag(h.sab) + ' took ' + tag(h.victim) + "'s " + CH_NAMES[h.c] + ' <span class="muted">(' + h.end + (h.traced ? ', left a trace' : ', untraced') + ')</span></li>').join('') + '</ul>';

@@ -93,8 +93,22 @@ test reads the raw JSON each crew connection received during a match that contai
   coordinates. A seat driving one channel gets every device it has. A seat driving two (for example the
   Head + Torso player, or a Saboteur during a hijack) gets the mouse on the "pointer" channel (arm or head) and the
   keyboard on the other, and Tab swaps them. Channels a seat holds but isn't driving keep their grip.
-- `scene.js`: builds the kitchen from `/layout.json` (the server's own geometry), the body rig, objects,
-  chaos visuals, particles and floating text. Limbs are coloured by their public driver (owner or pilot).
+- `scene.js`: renderer, lights (ACES tone mapping, soft shadows, a room environment map), the camera, the
+  balance and reach rings, and the mapping from server events to effects. It builds the rest from
+  `/layout.json` (the server's own geometry):
+  - `kitchen.js`: the set (cabinets, wall dressing, stove with flames, sink, hatch), progress badges for
+    chopping, stirring, wiping and the dial, the recipe card, animated customers, chaos props and pings.
+    Static parts are merged into one mesh per material at build time.
+  - `chef.js`: the shared body as a cartoon chef. Arms and legs use two-bone IK to the server's hand and foot
+    positions and stretch when out of reach. Springs drive lean, squash, hat flop and the fall and get-up.
+    The face reacts: blinks, worry at low balance, dizzy eyes and stars after a fall, happy after a task.
+    Limbs, the hat band (Head) and the apron (Torso) take the colour of their public driver (owner or
+    pilot). A hijacked limb therefore looks unchanged.
+  - `props.js`: food and cookware with visible contents (whole or diced vegetables, soup, steam).
+  - `fx.js`: dust, shards, droplets that leave floor splats, confetti, stars, steam and pop-up words.
+  - `gfx.js`: shared materials, procedural canvas textures, outlines, text sprites and springs.
+  The UI uses the Fredoka font (SIL Open Font License, `wwwroot/fonts/`).
+  Software WebGL is detected and gets a cheaper look (see `KnownIssues.md` B10).
 - `main.js`: screens, HUD, briefing (with hold-to-peek when several people share a screen), meetings,
   results, chat, settings (volume, UI scale, reduced motion, high contrast, labels).
 - `audio.js`: all sound effects are synthesized with WebAudio, so the client needs no audio files.
