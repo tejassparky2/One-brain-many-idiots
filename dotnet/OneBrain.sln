@@ -1,0 +1,34 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OneBrain.Core", "OneBrain.Core\OneBrain.Core.csproj", "{903B77E0-5DA6-42DA-B260-CA3C18444A8E}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OneBrain.Core.Tests", "OneBrain.Core.Tests\OneBrain.Core.Tests.csproj", "{C122339B-22BD-49B3-BAC2-19E2A67F4F46}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OneBrain.Sim", "OneBrain.Sim\OneBrain.Sim.csproj", "{D1124474-363B-4F13-8D6C-12AEE2F20339}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{903B77E0-5DA6-42DA-B260-CA3C18444A8E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{903B77E0-5DA6-42DA-B260-CA3C18444A8E}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{903B77E0-5DA6-42DA-B260-CA3C18444A8E}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{903B77E0-5DA6-42DA-B260-CA3C18444A8E}.Release|Any CPU.Build.0 = Release|Any CPU
+		{C122339B-22BD-49B3-BAC2-19E2A67F4F46}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C122339B-22BD-49B3-BAC2-19E2A67F4F46}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C122339B-22BD-49B3-BAC2-19E2A67F4F46}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C122339B-22BD-49B3-BAC2-19E2A67F4F46}.Release|Any CPU.Build.0 = Release|Any CPU
+		{D1124474-363B-4F13-8D6C-12AEE2F20339}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{D1124474-363B-4F13-8D6C-12AEE2F20339}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{D1124474-363B-4F13-8D6C-12AEE2F20339}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{D1124474-363B-4F13-8D6C-12AEE2F20339}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal

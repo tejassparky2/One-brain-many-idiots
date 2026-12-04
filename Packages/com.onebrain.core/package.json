@@ -1,0 +1,7 @@
+{
+  "name": "com.onebrain.core",
+  "displayName": "One Brain Core Rules",
+  "version": "0.1.0",
+  "description": "Engine-independent, server-authoritative gameplay rules for One Brain, Many Idiots: roles, body-channel input routing, Body Hijack, tasks, evidence, voting and match flow.",
+  "unity": "6000.0"
+}

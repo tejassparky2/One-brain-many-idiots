@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Compiles the Unity package sources outside Unity so the rules can be unit-tested headlessly.
+       netstandard2.1 + C# 9 mirror Unity 6's scripting profile, so anything that builds here
+       uses only APIs Unity also provides. -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <RootNamespace>OneBrain.Core</RootNamespace>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Packages/com.onebrain.core/Runtime/**/*.cs" />
+  </ItemGroup>
+</Project>
