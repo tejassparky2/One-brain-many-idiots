@@ -112,10 +112,10 @@ namespace OneBrain.Godot.Tests
             {
                 Check(_body.Grip[1].Holding && _cube.GlobalPosition.Y > 0.5f, $"still carrying it (tomato y={_cube.GlobalPosition.Y:0.00})");
                 GD.Print(_failures == 0 ? "PASS ragdoll" : "FAIL ragdoll (" + _failures + ")");
-                GetTree().Quit(_failures == 0 ? 0 : 1);
+                FX.Vfx.QuitGracefully(GetTree(), _failures == 0 ? 0 : 1);
             }
             _body.Drive(_drives, dt, Surface);
-            if (_frame % 30 == 0 && t > 17) GD.Print($"    t={t:0.0} tomato={_cube.GlobalPosition} hand={_body.Hand[1].GlobalPosition} tgt={_body.HandTarget[1]}");
+            if (_frame % 30 == 0 && t > 17) GD.Print($"    t={t:0.0} tomato={_cube.GlobalPosition} hand={_body.Hand[1].GlobalPosition} tgt={_body.HandTarget[1]} stoop={_body.Stoop:0.00} held={_body.Grip[1].Holding}");
             if (_frame % 60 == 0) GD.Print($"    t={t:0} pelvis=({p.X:0.00},{p.Y:0.00},{p.Z:0.00}) bal={_body.Balance:0.00} fallen={_body.Fallen} splits={_body.Splits}");
         }
     }

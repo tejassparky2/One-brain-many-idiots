@@ -5,7 +5,7 @@
 ![Godot edition title](Docs/screenshots/godot-title.png)
 ![Godot edition couch match](Docs/screenshots/godot-match.png)
 
-<sub>Godot edition, rendered by the game (Forward+) on a software Vulkan driver. The second shot shows a couch match with the Saboteur holding Peek.</sub>
+<sub>Godot edition, rendered by the game (Forward+) on a software Vulkan driver. The second shot is a couch match a few seconds in: a crew member holds Peek and the body has just fallen over.</sub>
 
 An online party game where 4–6 friends each control one body part of a single wobbly character
 while cooking soup. One player is secretly the **Saboteur** and can briefly **hijack** someone
@@ -96,7 +96,7 @@ G ping, B bookmark, Enter chat, 1–6 hijack (Saboteur).
 | Fun, balance, readability for real people | **Unknown.** No human has played it. | Needs playtests |
 | Network conditions (latency/loss/jitter), client prediction | **Not done.** The client renders server snapshots with ~90 ms interpolation and no prediction | Planned |
 | Voice chat | **Not done** (text chat, emotes and pings only) | — |
-| Godot edition: active ragdoll, 3D kitchen task rules, couch match flow | Implemented, verified headless | `--test=ragdoll`, `--test=kitchen` (every required task done by the ragdoll's hands), `--test=match` (full match). All PASS, including in the exported Linux binary |
+| Godot edition: active ragdoll, 3D kitchen task rules, couch match flow | Implemented, verified headless | `--test=ragdoll`, `--test=kitchen` (every required task done by the ragdoll's hands), `--test=match` (full match). Kitchen and match pass every run, including in the exported Linux binary. The ragdoll test's grab-and-carry stage is flaky (about half the runs; see Known issues) |
 | Godot edition: visuals, UI, effects, synthesised audio | Implemented; **checked only in software-rendered screenshots** | `Docs/screenshots/godot-*.png`, Known issues G5 |
 | Godot edition: garden digging (Voxel Tools), walking customers and bot legs (Recast navmesh) | Implemented, verified headless | `--test=kitchen` digs all three vegetables out of voxel soil and checks both navmesh paths |
 | Godot edition: Terrain3D landscape, Effekseer effects | Built from source and loading. **Terrain3D seen only under the OpenGL renderer** (it crashes the software Vulkan driver used here, so that driver gets a mesh fallback). Neither has run on a real GPU or on Windows | [`Docs/Extensions.md`](Docs/Extensions.md), Known issues G8–G9 |

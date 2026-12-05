@@ -222,7 +222,7 @@ namespace OneBrain.Godot.Tests
                     GD.Print(all ? "  ok   all required tasks complete" : "  FAIL not all tasks complete");
                     if (!all) _failures++;
                     GD.Print(_failures == 0 ? "PASS kitchen" : "FAIL kitchen (" + _failures + ")");
-                    GetTree().Quit(_failures == 0 ? 0 : 1);
+                    FX.Vfx.QuitGracefully(GetTree(), _failures == 0 ? 0 : 1);
                     return;
                 }
                 _stages[_stage].start?.Invoke();

@@ -19,6 +19,42 @@ namespace OneBrain.Godot.FX
         public static bool Enabled = true;
         public static bool Available => Enabled && Ext.Effekseer;
 
+        /// <summary>
+        /// Drops the cached effect resources while the engine is still up. Effekseer's own teardown
+        /// crashes (on a freed server mutex) if a C# reference keeps an effect alive past it.
+        /// </summary>
+        public static void Shutdown()
+        {
+            foreach (var r in Cache.Values) r?.Dispose();
+            Cache.Clear();
+        }
+
+        /// <summary>
+        /// Quits the game without tripping Effekseer's teardown. Its manager frees effect instances
+        /// (and the Godot textures and meshes they hold) only when it next updates, and doing that
+        /// during engine shutdown crashes. So stop and free every emitter, let two frames pass so
+        /// the manager flushes, and only then quit.
+        /// </summary>
+        public static async void QuitGracefully(SceneTree tree, int code = 0)
+        {
+            if (tree == null) return;
+            if (Ext.Has("EffekseerEmitter3D"))
+            {
+                foreach (var n in tree.Root.FindChildren("*", "EffekseerEmitter3D", true, false)) n.Free();
+                var sys = Engine.HasSingleton("EffekseerSystem") ? Engine.GetSingleton("EffekseerSystem") : null;
+                sys?.Call("stop_all_effects");
+                Shutdown();
+                // a managed wrapper that still holds an effect would release it from a finalizer
+                // after Effekseer has shut down (that is the crash), so collect them now
+                System.GC.Collect();
+                System.GC.WaitForPendingFinalizers();
+                System.GC.Collect();
+                await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+                await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+            }
+            tree.Quit(code);
+        }
+
         private static Resource Effect(string name)
         {
             if (Cache.TryGetValue(name, out var r)) return r;

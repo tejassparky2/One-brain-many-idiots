@@ -114,3 +114,15 @@
 ## Test-suite notes
 - Soak outcome ratios (for example, Saboteur victory in 80 of 120 chaotic matches) come from
   random bots and are **not balance data**.
+- **The Godot ragdoll test's "grab and carry" stage is flaky.** Its scripted walk runs the body into
+  the table, so the body falls once or twice in that stage, in the old build too. Whether the
+  tomato is still in hand at the check depends on how the falls land, and Jolt's multithreaded
+  solver does not give the same result each run, even with `--fixed-fps 60`. Recent tally: 6 of 7
+  passes on the commit before the garden work, about half on the current one. Instrumenting the
+  failing runs showed the new stoop motion never triggers there. The kitchen and match tests
+  passed every run.
+- **The release export template logs joint-wiring errors** (`tree_exiting` connect/disconnect and
+  "absolute paths from outside the active scene tree") when ragdoll and grab joints are created. The
+  editor binary does not log them, and all tests pass in the export. Building the ragdoll's joints
+  fully before they enter the tree cut them from 88 to 60 per kitchen test. The rest come from the
+  grab joints and from exit.

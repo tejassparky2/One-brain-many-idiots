@@ -140,24 +140,31 @@ namespace OneBrain.Godot.Body
         private void Cone(RigidBody3D a, RigidBody3D b, Vector3 at, Vector3 twistAxis, float swing, float twist)
         {
             var j = new ConeTwistJoint3D();
-            AddChild(j);
-            j.GlobalTransform = new Transform3D(BasisWithX(twistAxis), at);
             j.SetParam(ConeTwistJoint3D.Param.SwingSpan, swing);
             j.SetParam(ConeTwistJoint3D.Param.TwistSpan, twist);
-            j.NodeA = a.GetPath();
-            j.NodeB = b.GetPath();
+            AddJoint(j, a, b, new Transform3D(BasisWithX(twistAxis), at));
         }
 
         private void Hinge(RigidBody3D a, RigidBody3D b, Vector3 at, Vector3 axis, float lower, float upper)
         {
             var j = new HingeJoint3D();
-            AddChild(j);
-            j.GlobalTransform = new Transform3D(BasisWithZ(axis), at);
             j.SetFlag(HingeJoint3D.Flag.UseLimit, true);
             j.SetParam(HingeJoint3D.Param.LimitLower, lower);
             j.SetParam(HingeJoint3D.Param.LimitUpper, upper);
+            AddJoint(j, a, b, new Transform3D(BasisWithZ(axis), at));
+        }
+
+        /// <summary>
+        /// Configures a joint completely (bodies and placement) before it enters the tree, so it is
+        /// wired once. Setting NodeB on a joint already in the tree makes Godot 4.7 rewire it and log
+        /// connect/disconnect errors.
+        /// </summary>
+        private void AddJoint(Joint3D j, RigidBody3D a, RigidBody3D b, Transform3D global)
+        {
             j.NodeA = a.GetPath();
             j.NodeB = b.GetPath();
+            j.Transform = GlobalTransform.AffineInverse() * global;
+            AddChild(j);
         }
 
         private static Basis BasisWithX(Vector3 x)
@@ -241,7 +248,17 @@ namespace OneBrain.Godot.Body
                 if (a.Length() < (_stoopHold > 0f ? 0.05f : 0.3f)) continue;
                 var sh = Chest.GlobalTransform * new Vector3(i == 0 ? -0.31f : 0.31f, 0.24f, 0);
                 var tgt = new Vector3(sh.X + a.X * Reach, 0, sh.Z + a.Y * Reach);
-                if ((reachSurface ?? surfaceHeight)(tgt) < 0.3f) { _lowReach[i] = true; _stoopHold = 0.6f; }
+                var probe = reachSurface ?? surfaceHeight;
+                if (probe(tgt) >= 0.3f) continue;
+                if (_stoopHold <= 0f)
+                {
+                    // only start bending down when standing nearly still and reaching at open ground,
+                    // not while walking up to a table (the floor just short of its edge is low too)
+                    var v = Pelvis.LinearVelocity; v.Y = 0;
+                    var reachDir = new Vector3(a.X, 0, a.Y).Normalized();
+                    if (v.Length() > 0.8f || probe(tgt + reachDir * 0.3f) >= 0.3f) continue;
+                }
+                _lowReach[i] = true; _stoopHold = 0.6f;
             }
             _stoopHold = Mathf.Max(0f, _stoopHold - dt);
             Stoop = Mathf.MoveToward(Stoop, _stoopHold > 0f && !Fallen ? 1f : 0f, dt * 3.5f);

@@ -34,7 +34,7 @@ namespace OneBrain.Godot.UI
             menu.AddChild(_first);
             menu.AddChild(UiKit.Btn("PRACTICE KITCHEN", app.StartPractice, UiKit.Mint, 26));
             menu.AddChild(UiKit.Btn("SETTINGS", app.ShowSettings, UiKit.Sky, 26));
-            menu.AddChild(UiKit.Btn("QUIT", () => app.GetTree().Quit(), new Color("e8e0d0"), 22));
+            menu.AddChild(UiKit.Btn("QUIT", () => FX.Vfx.QuitGracefully(app.GetTree()), new Color("e8e0d0"), 22));
             var mc = new CenterContainer();
             mc.AddChild(menu);
             root.AddChild(mc);

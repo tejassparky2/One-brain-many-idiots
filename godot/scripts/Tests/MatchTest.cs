@@ -22,6 +22,8 @@ namespace OneBrain.Godot.Tests
         private int _frames, _ruleEvents, _worldEvents, _failures;
         private MatchResult _result;
         private bool _ended, _sawLiveReset, _shotPlay, _shotMeet, _fellWhileFrozen;
+        private int _warmFrames;
+        private readonly System.Collections.Generic.Dictionary<OneBrain.Game.Sim.WorldEventKind, int> _kinds = new();
         private float _phaseT;
 
         public MatchTest(Main app, bool screenshot = false) { _app = app; _shots = screenshot; }
@@ -50,7 +52,12 @@ namespace OneBrain.Godot.Tests
                 return new Slot { Axis = a * 0.8f, Grab = (int)(t * 0.5f + k) % 2 == 0, Action = (int)(t * 3) % 5 == 0 };
             };
             s.RuleEvent += e => _ruleEvents++;
-            s.WorldEvent += e => _worldEvents++;
+            s.WorldEvent += e =>
+            {
+                _worldEvents++;
+                _kinds[e.Kind] = _kinds.TryGetValue(e.Kind, out var n) ? n + 1 : 1;
+                if (e.Kind == OneBrain.Game.Sim.WorldEventKind.Fall) GD.Print($"    fall at t={_frames / 60f:0.0}s pelvis={_app.Session.Body.PelvisPos}");
+            };
             s.MatchEnded += r => { _ended = true; _result = r; };
             _app.LobbySeats.Clear();
             _app.LobbySeats.AddRange(seats);
@@ -87,21 +94,22 @@ namespace OneBrain.Godot.Tests
             if (_shots)
             {
                 // rendering is off between shots (software Vulkan is slow); switch it on just before each
-                bool soon = m != null && ((m.Phase == MatchPhase.RoleAssignment && _phaseT > 1.2f && !_shotMeet) || (m.Phase == MatchPhase.Gameplay && _phaseT > 4.6f && !_shotPlay));
+                bool soon = m != null && ((m.Phase == MatchPhase.RoleAssignment && _phaseT > 0.6f && !_shotMeet) || (m.Phase == MatchPhase.Gameplay && _phaseT > 3.6f && !_shotPlay));
                 RenderingServer.RenderLoopEnabled = soon;
+                _warmFrames = soon ? _warmFrames + 1 : 0; // a capture needs freshly drawn frames, not the last one
                 if (m != null && m.Phase == MatchPhase.RoleAssignment) s.Seats[0].ForcePeek = true;
-                if (m != null && m.Phase == MatchPhase.Gameplay && _phaseT > 5f && !_shotPlay)
+                if (m != null && m.Phase == MatchPhase.Gameplay && _phaseT > 5f && !_shotPlay && _warmFrames > 3)
                 {
                     _shotPlay = true;
                     _app.SaveShot("match", quit: false);
                 }
-                if (m != null && m.Phase == MatchPhase.RoleAssignment && _phaseT > 1.5f && !_shotMeet)
+                if (m != null && m.Phase == MatchPhase.RoleAssignment && _phaseT > 1.5f && !_shotMeet && _warmFrames > 3)
                 {
                     _shotMeet = true;
                     _app.SaveShot("roles", quit: false);
                     s.Seats[0].ForcePeek = false;
                 }
-                if (_shotPlay && _shotMeet) GetTree().Quit();
+                if (_shotPlay && _shotMeet) FX.Vfx.QuitGracefully(GetTree());
                 return;
             }
             if (_ended || _frames > 60 * 400)
@@ -113,10 +121,10 @@ namespace OneBrain.Godot.Tests
                 Check(_sawLiveReset, "fresh live kitchen when the mission started");
                 Check(!_fellWhileFrozen, "body stays standing while the match is frozen (role reveal)");
                 Check(_ruleEvents > 10, $"rule events reached the HUD ({_ruleEvents})");
-                Check(_worldEvents > 0, $"kitchen events fired ({_worldEvents})");
+                Check(_worldEvents > 0, $"kitchen events fired ({_worldEvents}: {string.Join(", ", _kinds.Select(k => k.Key + " " + k.Value))})");
                 Check(_ended && _result != null, "match ended with a result: " + _result);
                 GD.Print(_failures == 0 ? "PASS match" : "FAIL match (" + _failures + ")");
-                GetTree().Quit(_failures == 0 ? 0 : 1);
+                FX.Vfx.QuitGracefully(GetTree(), _failures == 0 ? 0 : 1);
             }
         }
     }

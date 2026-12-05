@@ -69,6 +69,22 @@ Tools runs headless, so the kitchen test digs real voxel soil.
   the sample pack does not include and are not used). Their on-screen scale has only been checked in
   software-rendered screenshots.
 
+## Effekseer and quitting
+
+Effekseer frees its manager in the extension's shutdown callback. If a `.efkefc` resource is still
+alive after that, which happens when the last reference sits in a C# wrapper the .NET finalizer
+releases during exit, releasing it touches engine objects that are already gone. The process then
+aborts after the game has quit. It was intermittent, because it depended on GC timing. It was traced with a
+symbol build of the extension (`EffekseerEffect::free` → `Effekseer::Setting::~Setting` →
+`godot::memdelete<RefCounted>`). Every quit path (menu, window close, tests, screenshots) now goes
+through `Vfx.QuitGracefully`, which:
+1. frees every emitter and stops all effects;
+2. drops the effect cache;
+3. forces a GC with pending finalizers;
+4. waits two frames, then quits.
+
+Before the fix, 10 of 10 rendered runs with Effekseer on aborted on exit (outside a debugger). After it, 4 of 4 exited with code 0.
+
 ## What is not verified
 
 - **Terrain3D under Forward+ (Vulkan)** crashes on this environment's software Vulkan driver

@@ -30,6 +30,7 @@ namespace OneBrain.Godot
 
         public override void _Ready()
         {
+            GetTree().AutoAcceptQuit = false; // closing the window goes through Vfx.QuitGracefully
             var args = OS.GetCmdlineUserArgs();
             var test = args.FirstOrDefault(a => a.StartsWith("--test="))?.Substring(7);
             if (test == "ragdoll") { AddChild(new Tests.RagdollTest()); return; }
@@ -105,6 +106,7 @@ namespace OneBrain.Godot
         public override void _Notification(int what)
         {
             if (what == NotificationWMCloseRequest || what == NotificationPredelete) SteamService.Shutdown();
+            if (what == NotificationWMCloseRequest) Vfx.QuitGracefully(GetTree()); // auto-accept quit is off, see _Ready
         }
 
         // ================================================================ screens
@@ -228,7 +230,7 @@ namespace OneBrain.Godot
         {
             _shotFrames++;
             if (_shot == "garden" && _shotFrames == 3) StageGarden();
-            int wait = _shot == "practice" || _shot == "garden" ? 150 : _shot == "match" ? 9999 : 90;
+            int wait = _shot == "practice" || _shot == "garden" ? 150 : _shot == "match" ? int.MaxValue : 90; // MatchTest takes the match shots itself
             if (_shotFrames == wait) SaveShot(_shot);
         }
 
@@ -251,7 +253,7 @@ namespace OneBrain.Godot
             var path = OS.GetUserDataDir() + "/shot-" + name + ".png";
             img.SavePng(path);
             GD.Print("saved " + path);
-            if (quit) GetTree().Quit();
+            if (quit) Vfx.QuitGracefully(GetTree());
         }
     }
 }

@@ -7,12 +7,13 @@ presets, bots and awards come from `dotnet/OneBrain.Game`. The Godot project add
 the character, the kitchen, controls, effects, UI, Steam hooks and exports.
 
 ![Title](screenshots/godot-title.png)
-![Couch match, saboteur peeking](screenshots/godot-match.png)
-![Role reveal](screenshots/godot-roles.png)
+![Couch match, the body just fell over](screenshots/godot-match.png)
+![Role reveal, a crew member peeking](screenshots/godot-roles.png)
 ![Practice kitchen](screenshots/godot-practice.png)
+![The garden: dug-out carrot, voxel soil, CC0 planters and shrubs](screenshots/godot-garden.png)
 
 <sub>Rendered by the game itself (Forward+ renderer) on a software Vulkan driver (lavapipe) under Xvfb.
-Not captured on a real GPU.</sub>
+Not captured on a real GPU. On this driver the ground is the mesh fallback, not Terrain3D (see Extensions.md).</sub>
 
 ## Run it
 
@@ -79,8 +80,10 @@ godot --headless --path . --fixed-fps 60 -- --test=kitchen   # every required ta
 godot --headless --path . --fixed-fps 60 -- --test=match     # full couch match: roles > warm-up > mission > meeting > vote > results
 ```
 
-Last recorded run: all three **PASS**. They also pass in the exported Linux release binary
-(`build/linux/OneBrainManyIdiots.x86_64 --headless --fixed-fps 60 -- --test=kitchen|match`).
+Last recorded runs: **kitchen** and **match** pass every time, in the editor binary and in the
+exported Linux release binary (`OneBrainManyIdiots.x86_64 --headless --fixed-fps 60 -- --test=kitchen|match`).
+**ragdoll** passes about half the time; see the test-suite notes in `KnownIssues.md`.
+The kitchen test also digs all three vegetables out of the voxel garden and checks two navmesh paths.
 
 The kitchen test aims the arms by script and snaps some tools into a hand where noted (knife, ladle,
 carried bowls). It shows that the task rules work on real rigid-body state. It does not show that
@@ -106,7 +109,8 @@ godot --headless --path . --export-release "Windows Desktop" ../build/windows/On
 godot --headless --path . --export-release "Linux" ../build/linux/OneBrainManyIdiots.x86_64
 ```
 
-Both exports were produced in this environment: Windows 183 MB, Linux 148 MB. `steam_api64.dll`
+Both exports were produced in this environment: Windows 243 MB, Linux 212 MB. Each carries the
+Terrain3D, Voxel Tools and Effekseer libraries next to the executable. `steam_api64.dll`
 lands next to the game assembly in `data_OneBrainGodot_windows_x86_64/`. The Linux build was run
 (the tests above, plus a rendered screenshot). **The Windows build has not been launched**: no
 Windows machine was available.
