@@ -1,0 +1,13 @@
+[configuration]
+
+entry_symbol = "terrain_3d_init"
+compatibility_minimum = 4.5
+
+[libraries]
+
+; built from source (TokisanGames/Terrain3D 1.1.0-stable, see Docs/Extensions.md);
+; the release library also serves editor/debug runs
+windows.debug.x86_64 = "res://addons/terrain_3d/bin/libterrain.windows.release.x86_64.dll"
+windows.release.x86_64 = "res://addons/terrain_3d/bin/libterrain.windows.release.x86_64.dll"
+linux.debug.x86_64 = "res://addons/terrain_3d/bin/libterrain.linux.release.x86_64.so"
+linux.release.x86_64 = "res://addons/terrain_3d/bin/libterrain.linux.release.x86_64.so"

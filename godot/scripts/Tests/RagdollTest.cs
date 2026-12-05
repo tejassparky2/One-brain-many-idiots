@@ -41,7 +41,7 @@ namespace OneBrain.Godot.Tests
 
         private float Surface(Vector3 p)
         {
-            var q = PhysicsRayQueryParameters3D.Create(new Vector3(p.X, 3f, p.Z), new Vector3(p.X, -1f, p.Z), PhysicsLayers.World);
+            using var q = PhysicsRayQueryParameters3D.Create(new Vector3(p.X, 3f, p.Z), new Vector3(p.X, -1f, p.Z), PhysicsLayers.World);
             var hit = GetWorld3D().DirectSpaceState.IntersectRay(q);
             return hit.Count > 0 ? ((Vector3)hit["position"]).Y : 0f;
         }

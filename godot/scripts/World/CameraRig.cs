@@ -35,10 +35,13 @@ namespace OneBrain.Godot.World
 
         private static Vector3 FocusFor(Vector3 body)
         {
-            // keep the room centre partly in frame: follow 65% of the body's offset from the middle
+            // inside the room keep its centre partly in frame (follow 45% of the body's offset);
+            // once the body steps out (the garden, the patio) follow it properly so the play is on screen
             var centre = new Vector3(6f, 0.6f, 4.9f);
             var b = new Vector3(body.X, 0.6f, body.Z);
-            return centre.Lerp(b, 0.45f);
+            float W = OneBrain.Game.Sim.KitchenLayout.Width, D = OneBrain.Game.Sim.KitchenLayout.Depth;
+            float outside = Mathf.Max(Mathf.Max(-body.X, body.X - W), Mathf.Max(body.Z - D, 0f));
+            return centre.Lerp(b, Mathf.Lerp(0.45f, 0.85f, Mathf.SmoothStep(0f, 1.2f, outside)));
         }
 
         public override void _Process(double delta)
@@ -71,7 +74,7 @@ namespace OneBrain.Godot.World
         {
             var from = ProjectRayOrigin(screen);
             var dir = ProjectRayNormal(screen);
-            var q = PhysicsRayQueryParameters3D.Create(from, from + dir * 60f, mask);
+            using var q = PhysicsRayQueryParameters3D.Create(from, from + dir * 60f, mask);
             var hit = GetWorld3D().DirectSpaceState.IntersectRay(q);
             if (hit.Count > 0) return (Vector3)hit["position"];
             if (Mathf.Abs(dir.Y) < 1e-4f) return from;

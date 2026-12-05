@@ -32,6 +32,8 @@ namespace OneBrain.Godot.FX
             Make("thud", 0.4f, (t, n) => (Sine(t, 80 - t * 60) + LowNoise(n, 0.3f) * 0.5f) * Env(t, 0.002f, 0.35f));
             Make("boing", 0.45f, (t, n) => Sine(t, 260 + 120 * MathF.Sin(t * 40) * (1 - t * 2)) * Env(t, 0.005f, 0.42f) * 0.5f);
             Make("whoosh", 0.35f, (t, n) => LowNoise(n, 0.08f + t * 0.4f) * MathF.Sin(MathF.PI * t / 0.35f) * 0.8f);
+            Make("dig", 0.22f, (t, n) => LowNoise(n, 0.35f) * Env(t, 0.004f, 0.2f) * 1.1f + Sine(t, 90 - t * 120) * Env(t, 0.002f, 0.12f) * 0.4f);
+            Make("pop", 0.18f, (t, n) => Sine(t, 300 + t * 2600) * Env(t, 0.002f, 0.16f) * 0.6f);
             Make("click", 0.05f, (t, n) => Sine(t, 1600) * Env(t, 0.001f, 0.04f) * 0.4f);
             Make("bubble", 0.2f, (t, n) => Sine(t, 400 + t * 1800) * Env(t, 0.01f, 0.18f) * 0.35f);
             Make("alarm", 0.8f, (t, n) => Square(t, ((int)(t * 6) % 2 == 0) ? 740 : 560) * Env(t, 0.01f, 0.78f) * 0.25f);

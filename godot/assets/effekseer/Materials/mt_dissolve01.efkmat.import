@@ -1,0 +1,15 @@
+[remap]
+
+importer="effekseer.resource"
+type="Resource"
+uid="uid://2q4d10f22o00"
+path="res://.godot/imported/mt_dissolve01.efkmat-db75b4a6af208acbd5cee54af0578b58.res"
+
+[deps]
+
+source_file="res://assets/effekseer/Materials/mt_dissolve01.efkmat"
+dest_files=["res://.godot/imported/mt_dissolve01.efkmat-db75b4a6af208acbd5cee54af0578b58.res"]
+
+[params]
+
+compress=true

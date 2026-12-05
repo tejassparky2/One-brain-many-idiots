@@ -26,6 +26,7 @@ namespace OneBrain.Game.Sim
     {
         Grab, Drop, Throw, Break, Spill, Fall, GetUp, Bump, Kick, Chop, ChopSlip, Dial, Stir, Tip, Ladle,
         Absorb, TaskStep, WrongDelivery, Delivered, CartWarning, CartHit, LightsOut, LightsOn, SlickWarning, Ping, Tug,
+        Dig, Unearth,
     }
 
     public struct WorldEvent

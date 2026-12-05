@@ -71,8 +71,9 @@
 - **G1. Online play is not implemented yet.** Matches run on one machine (couch play). Every peek,
   hijack menu and private note appears on the shared screen while that player holds Peek, so the
   others must look away. Online play with per-player screens is roadmap item 1 in `Steam.md`.
-- **G2. Solo play is Practice only.** In a match, bots never drive the body. One person plus three
-  bots controls at most two limbs, and the rest are on auto-assist. A real match needs several people.
+- **G2. Solo play is Practice only.** In a match, bots only walk the legs toward the current job
+  (along the navmesh). They never use the hands, so one person plus three bots can walk to the stove
+  but needs a human hand for every grab, chop and stir. A real match needs several people.
 - **G3. Steam code never ran against Steam.** It compiles and is a no-op here. The Windows export
   was built but never launched (no Windows machine).
 - **G4. Physics tuned headless only.** Ragdoll gains, grab radii, the burner centring and spill
@@ -84,6 +85,21 @@
 - **G6. The kitchen test helps the hands.** Some tools are snapped into a hand at the start of a
   step, so the test proves the rules work on physics state, not that a human finds each step easy.
 - **G7. No graphics or keybinding menus yet** (quality toggle and volume only). No localisation.
+
+- **G8. Terrain3D has not been seen under Forward+.** In this environment the only Vulkan driver is
+  Mesa's software lavapipe, which segfaults in its shader JIT as soon as Terrain3D draws (also in an
+  empty test project, with Terrain3D 1.1.0 and 1.2-dev). Under the OpenGL Compatibility renderer the
+  same build renders and collides correctly in the game. The game detects Vulkan + llvmpipe and uses
+  the mesh landscape there. On real GPUs Terrain3D is enabled but unverified. If it crashes, launch
+  with `ONEBRAIN_NO_TERRAIN3D=1`. Details: `Docs/Extensions.md`.
+- **G9. Native extensions never ran on Windows.** The Terrain3D, Voxel Tools and Effekseer DLLs were
+  cross-compiled with MinGW and are exported with the game, but no Windows machine was available.
+  Each feature falls back to plain Godot if its DLL fails to load.
+- **G10. Digging is tuned by script.** The stoop-and-dig motion (empty hand pushed down at the soil
+  + Use) passes the kitchen test with scripted aiming. Whether people find it easy with a mouse or
+  stick is unknown.
+- **G11. Effekseer effect sizes were judged in software-rendered screenshots** and may need retuning
+  on real hardware.
 
 ## Security notes
 - **S0. Browser edition.** The server is authoritative and the only process that knows the roles.

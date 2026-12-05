@@ -67,6 +67,8 @@ namespace OneBrain.Godot.Game
         public event Action<MatchResult> MatchEnded;
         public event Action PracticeCompleted;
 
+        private readonly BotWalker _walker = new BotWalker();
+        public bool BotsWalk = true;
         private readonly Dictionary<PlayerId, BotBrain> _bots = new Dictionary<PlayerId, BotBrain>();
         private readonly ChannelDrive[] _drives = new ChannelDrive[BodyChannels.Count];
         private float _acc, _dark;
@@ -344,6 +346,19 @@ namespace OneBrain.Godot.Game
                         var e = Match.Router.GetEffective(c);
                         bool human = e.Source == ControlSource.Owner || e.Source == ControlSource.Pilot || e.Source == ControlSource.Hijacker;
                         _drives[(int)c] = new ChannelDrive { Human = human && !frozen, Idle = e.Idle, Frozen = frozen, Input = e.Input };
+                    }
+                    // crew bots that own a leg walk it toward the next job (hands always stay human)
+                    if (BotsWalk && !frozen && Rules != null && Match.Phase == MatchPhase.Gameplay)
+                    {
+                        Vector2? step = null;
+                        foreach (var c in new[] { BodyChannel.LeftLeg, BodyChannel.RightLeg })
+                        {
+                            var e = Match.Router.GetEffective(c);
+                            var owner = Match.Router.OwnerOf(c);
+                            if (e.Source != ControlSource.AutomaticAssist || !owner.IsValid || !Match.Players.TryGet(owner, out var op) || !op.IsBot || !op.IsActive) continue;
+                            step ??= _walker.Steer(Body, Kitchen.Crowd, Rules.WalkGoal(), dt);
+                            _drives[(int)c] = new ChannelDrive { Human = true, Input = new ChannelInput { AxisX = step.Value.X, AxisY = step.Value.Y } };
+                        }
                     }
                     break;
             }

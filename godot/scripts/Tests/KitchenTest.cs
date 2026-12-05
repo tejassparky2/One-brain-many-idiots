@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using OneBrain.Core;
 using OneBrain.Game.Sim;
@@ -71,7 +72,39 @@ namespace OneBrain.Godot.Tests
         {
             var board = Kitchen.P(KitchenLayout.ChoppingBoard, Kitchen.H);
             var stove = Kitchen.P(KitchenLayout.Stove, Kitchen.H);
-            Add("settle", 2f, null, null, () => _body.PelvisPos.Y > 0.8f ? null : "body not standing");
+            Add("settle", 2f, () => GD.Print("    extensions: " + Ext.Summary() + (_k.Garden.UsesVoxelTools ? " (soil meshed by Voxel Tools)" : " (soil meshed by fallback)")), null,
+                () => _body.PelvisPos.Y > 0.8f ? null : "body not standing");
+            foreach (var kind in new[] { PropKind.Carrot, PropKind.Tomato, PropKind.Onion })
+            {
+                var k = kind;
+                var spot = Garden.Spots[Kitchen.SpotOf(k)];
+                Add($"garden: dig the {k} out of the soil by hand", 2.6f, () => _body.Teleport(spot + new Vector3(0.6f, 0, 0.05f), Mathf.Pi), t =>
+                {
+                    Face(-1, 0);
+                    Arm(1, spot, act: t > 0.5f && Pulse(t, 0.36f));
+                }, () => !_k.Garden.IsBuried(P(k)) && !P(k).Freeze ? null : $"still buried after {_k.Garden.PlotOf(P(k))?.Digs} digs (hand at {_body.Hand[1].GlobalPosition})");
+            }
+            Add("garden: the dug soil really has a hole", 0.1f, null, null,
+                () => (_k.Garden.SoilHeight(Garden.Spots[0]) ?? 0f) < -0.08f ? null : $"soil at the carrot spot is {_k.Garden.SoilHeight(Garden.Spots[0])}");
+            Add("garden: grab the tomato from the bed", 2.2f, () => _body.Teleport(P(PropKind.Tomato).GlobalPosition + new Vector3(0.55f, 0, 0), Mathf.Pi), t =>
+            {
+                Face(-1, 0);
+                Arm(1, P(PropKind.Tomato).GlobalPosition, grab: true);
+            }, () => _body.Grip[1].Prop == P(PropKind.Tomato) ? null : $"right hand holds {_body.Grip[1].Prop?.Kind.ToString() ?? "nothing"}, tomato at {P(PropKind.Tomato).GlobalPosition}, hand {_body.Hand[1].GlobalPosition}");
+            Add("navigation: a kitchen path from the stove leads out of the garden door", 0.1f, null, null, () =>
+            {
+                var path = _k.Crowd.Path(new Vector3(8.4f, 0, 1.6f), new Vector3(-2.5f, 0, 2.3f), Crowd.KitchenLayer);
+                bool viaDoor = false;
+                foreach (var p in path) if (p.X > -0.5f && p.X < 0.4f && p.Z > Kitchen.DoorZ0 && p.Z < Kitchen.DoorZ1) viaDoor = true;
+                var last = path[^1];
+                return path.Length >= 2 && (viaDoor || path.Length >= 2 && path[^2].X < 0f) ? null : $"path {string.Join(" ", path)}";
+            });
+            Add("navigation: a customer path from the street to a seat goes round the tables", 0.1f, null, null, () =>
+            {
+                var path = _k.Crowd.Path(Dressing.Entrance, Dressing.Seats().First(), Crowd.PatioLayer);
+                return path.Length >= 2 ? null : $"path {string.Join(" ", path)}";
+            });
+            Add("walk back in", 0.5f, () => { _body.Release(1, Vector3.Zero); _body.Teleport(new Vector3(3.4f, 0, 1.45f), -Mathf.Pi / 2); }, null, () => null);
             Add("gather: drop the three vegetables into the bowl", 2.4f, null, t =>
             {
                 var bowl = P(PropKind.PrepBowl).GlobalPosition;

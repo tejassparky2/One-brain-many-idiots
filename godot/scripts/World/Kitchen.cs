@@ -17,19 +17,33 @@ namespace OneBrain.Godot.World
         public Node3D DialKnob, Grease, Flames, RecipeCard;
         public Label3D RecipeLabel, ChopBadge, StirBadge, DialBadge, WipeBadge;
         public OmniLight3D StoveGlow;
+        public Node3D StoveFire; // Effekseer flame loop over the burner (null without the extension)
         public readonly Customer[] Customers = new Customer[2];
         public DirectionalLight3D Sun;
         public WorldEnvironment Env;
+        public Landscape Land;
+        public Garden Garden;
+        public Crowd Crowd;
+        public bool HighQuality;
 
         public static Vector3 P(Vec2 v, float y = 0) => new Vector3(v.X, y, v.Y);
 
         public void Build(bool highQuality = true)
         {
+            HighQuality = highQuality;
             BuildEnvironment(highQuality);
+            Land = new Landscape { Name = "Landscape" };
+            AddChild(Land);
+            Land.Build(highQuality);
             BuildRoom();
             foreach (var c in KitchenLayout.Counters) Counter(c.Name, c.Area.MinX, c.Area.MinY, c.Area.MaxX, c.Area.MaxY);
             BuildStations();
             BuildProps();
+            Garden = new Garden { Name = "Garden" };
+            AddChild(Garden);
+            Garden.Build(Look.Pbr("farm_soil", 0.9f, triplanar: true, fallback: "#5b3a22"));
+            foreach (var p in Props.Values) if (p.IsVegetable) Garden.Bury(p, SpotOf(p.Kind));
+            Dressing.Build(this);
             for (int i = 0; i < 2; i++)
             {
                 var p = i == 0 ? KitchenLayout.CustomerA : KitchenLayout.CustomerB;
@@ -37,21 +51,28 @@ namespace OneBrain.Godot.World
                 AddChild(Customers[i]);
                 Customers[i].Build(i, P(p) + new Vector3(0, 0, 0.9f));
             }
+            Crowd = new Crowd { Name = "Crowd" };
+            AddChild(Crowd);
+            Crowd.Build(this);
         }
 
         // ------------------------------------------------------------ light and atmosphere
 
         private void BuildEnvironment(bool high)
         {
-            var sky = new ProceduralSkyMaterial
-            {
-                SkyTopColor = new Color("7ec8f5"), SkyHorizonColor = new Color("ffe9c4"),
-                GroundBottomColor = new Color("3a2e40"), GroundHorizonColor = new Color("b89a8a"),
-            };
+            // a real sky (CC0 HDRI from Poly Haven) lights and reflects the scene; a painted one if it is missing
+            const string hdri = "res://assets/cc0/citrus_orchard_puresky/citrus_orchard_puresky_1k.hdr";
+            Material sky = ResourceLoader.Exists(hdri)
+                ? new PanoramaSkyMaterial { Panorama = ResourceLoader.Load<Texture2D>(hdri), EnergyMultiplier = 1.1f }
+                : new ProceduralSkyMaterial
+                {
+                    SkyTopColor = new Color("7ec8f5"), SkyHorizonColor = new Color("ffe9c4"),
+                    GroundBottomColor = new Color("3a2e40"), GroundHorizonColor = new Color("b89a8a"),
+                };
             var env = new Environment
             {
-                BackgroundMode = Environment.BGMode.Color,
-                BackgroundColor = new Color("2a2233"),
+                BackgroundMode = Environment.BGMode.Sky,
+                ReflectedLightSource = Environment.ReflectionSource.Sky,
                 AmbientLightSource = Environment.AmbientSource.Sky,
                 AmbientLightSkyContribution = 0.55f,
                 AmbientLightEnergy = 0.65f,
@@ -96,24 +117,37 @@ namespace OneBrain.Godot.World
         private void BuildRoom()
         {
             float W = KitchenLayout.Width, D = KitchenLayout.Depth;
-            var floorMat = new StandardMaterial3D { AlbedoTexture = Tex.Checker("efe2c8", "c7ab86", 4), Uv1Scale = new Vector3(W / 4, D / 4, 1), Roughness = 0.55f, DiffuseMode = BaseMaterial3D.DiffuseModeEnum.Toon };
+            var floorMat = (StandardMaterial3D)Look.Pbr("floor_tiles_06", 1f, fallback: "#e6d3b3").Duplicate();
+            floorMat.Uv1Scale = new Vector3(W / 2.2f, D / 2.2f, 1);
+            if (floorMat.AlbedoTexture == null) { floorMat.AlbedoTexture = Tex.Checker("efe2c8", "c7ab86", 4); floorMat.Uv1Scale = new Vector3(W / 4, D / 4, 1); }
             var floor = Solid(new Vector3(W, 0.2f, D), new Vector3(W / 2, -0.1f, D / 2), null);
             Look.Mesh(floor, new PlaneMesh { Size = new Vector2(W, D) }, floorMat, new Vector3(0, 0.1f, 0), shadow: false);
-            var dining = new StandardMaterial3D { AlbedoColor = new Color("b07a4f"), Roughness = 0.7f };
-            Look.Mesh(this, new PlaneMesh { Size = new Vector2(W + 8, 7) }, dining, new Vector3(W / 2, -0.005f, D + 3.5f), shadow: false);
-            Look.Mesh(this, new PlaneMesh { Size = new Vector2(80, 80) }, Look.Toon("#3a2e40", 1f), new Vector3(W / 2, -0.03f, D / 2), shadow: false);
+            // the patio in front of the hatch, and a solid floor under it for walking customers
+            var patio = (StandardMaterial3D)Look.Pbr("cobblestone_floor_01", 1f, fallback: "#b07a4f").Duplicate();
+            patio.Uv1Scale = new Vector3((W + 8) / 2.5f, 7 / 2.5f, 1);
+            Look.Mesh(this, new PlaneMesh { Size = new Vector2(W + 8, 7) }, patio, new Vector3(W / 2, 0.005f, D + 3.65f), shadow: false);
+            Solid(new Vector3(W + 8, 0.2f, 7), new Vector3(W / 2, -0.1f, D + 3.65f), null);
 
-            var paint = Look.Toon("#f6dcae", 0.9f);
+            var paint = Look.Pbr("white_plaster_rough_01", 0.6f, triplanar: true, fallback: "#f6dcae", tint: "#fbe8c8");
             var trim = Look.Toon("#e9c58a", 0.6f);
             Solid(new Vector3(W + 0.6f, 3f, 0.3f), new Vector3(W / 2, 1.5f, -0.15f), paint);
-            var tiles = new StandardMaterial3D { AlbedoTexture = Tex.Subway(), Uv1Scale = new Vector3((W - 0.8f) / 1.2f, 0.8f / 0.6f, 1), Roughness = 0.25f };
+            var tiles = (StandardMaterial3D)Look.Pbr("long_white_tiles", 1f, fallback: "#ffffff").Duplicate();
+            tiles.Uv1Scale = new Vector3((W - 0.8f) / 1.0f, 0.8f / 1.0f, 1);
+            if (tiles.AlbedoTexture == null) { tiles.AlbedoTexture = Tex.Subway(); tiles.Uv1Scale = new Vector3((W - 0.8f) / 1.2f, 0.8f / 0.6f, 1); }
             Look.Mesh(this, new PlaneMesh { Size = new Vector2(W - 0.8f, 0.8f), Orientation = PlaneMesh.OrientationEnum.Z }, tiles, new Vector3(W / 2, H + 0.4f, 0.005f), shadow: false);
             Look.Mesh(this, Look.Box(W + 0.7f, 0.12f, 0.38f), trim, new Vector3(W / 2, 3f, -0.12f));
-            foreach (float x in new[] { -0.15f, W + 0.15f })
+            // east wall whole; the west wall has a door out to the garden
+            Solid(new Vector3(0.3f, 1.1f, D + 0.3f), new Vector3(W + 0.15f, 0.55f, D / 2 - 0.15f), paint);
+            Look.Mesh(this, Look.Box(0.38f, 0.08f, D + 0.36f), trim, new Vector3(W + 0.15f, 1.12f, D / 2 - 0.15f));
+            foreach (var (z0, z1) in new[] { (-0.3f, DoorZ0), (DoorZ1, D) })
             {
-                Solid(new Vector3(0.3f, 1.1f, D + 0.3f), new Vector3(x, 0.55f, D / 2 - 0.15f), paint);
-                Look.Mesh(this, Look.Box(0.38f, 0.08f, D + 0.36f), trim, new Vector3(x, 1.12f, D / 2 - 0.15f));
+                Solid(new Vector3(0.3f, 1.1f, z1 - z0), new Vector3(-0.15f, 0.55f, (z0 + z1) / 2), paint);
+                Look.Mesh(this, Look.Box(0.38f, 0.08f, z1 - z0 + 0.06f), trim, new Vector3(-0.15f, 1.12f, (z0 + z1) / 2));
             }
+            // door posts and a lintel sign
+            foreach (float z in new[] { DoorZ0, DoorZ1 }) Look.Mesh(this, Look.Box(0.34f, 2.2f, 0.14f), Look.Pbr("kitchen_wood", 0.5f, triplanar: true, fallback: "#8a5a35"), new Vector3(-0.15f, 1.1f, z));
+            Look.Mesh(this, Look.Box(0.34f, 0.16f, DoorZ1 - DoorZ0 + 0.14f), Look.Pbr("kitchen_wood", 0.5f, triplanar: true, fallback: "#8a5a35"), new Vector3(-0.15f, 2.2f, (DoorZ0 + DoorZ1) / 2));
+            Look.Label(this, "GARDEN", new Vector3(-0.35f, 2.45f, (DoorZ0 + DoorZ1) / 2), 0.26f, "#a9e34b");
             // invisible walls keep the body (not thrown props) inside on the open south side
             var southGap = Solid(new Vector3(W, 2f, 0.3f), new Vector3(W / 2, 1f, D + 0.15f), null);
             southGap.CollisionLayer = Body.PhysicsLayers.World;
@@ -129,6 +163,10 @@ namespace OneBrain.Godot.World
             Plant(new Vector3(11.4f, H, 0.3f), 0.9f);
         }
 
+        public const float DoorZ0 = 1.25f, DoorZ1 = 3.35f;
+
+        public static int SpotOf(PropKind k) => k == PropKind.Carrot ? 0 : k == PropKind.Tomato ? 1 : 2;
+
         private void Counter(string name, float x0, float z0, float x1, float z1)
         {
             float w = x1 - x0, d = z1 - z0;
@@ -142,8 +180,8 @@ namespace OneBrain.Godot.World
             Look.Mesh(b, Look.Box(w, H - 0.14f, d), Look.Toon(body, 0.6f), new Vector3(0, 0.02f, 0));
             Look.Mesh(b, Look.Box(w - 0.1f, 0.09f, d - 0.1f), Look.Toon("#3b2f36", 0.9f), new Vector3(0, -H / 2 + 0.045f, 0));
             var top = name == "island"
-                ? new StandardMaterial3D { AlbedoTexture = Tex.Wood("e0b07a"), Uv1Scale = new Vector3(w / 1.2f, 1, 1), Roughness = 0.55f }
-                : new StandardMaterial3D { AlbedoTexture = Tex.Marble(), Uv1Scale = new Vector3(w / 1.5f, 1, 1), Roughness = 0.25f };
+                ? Look.Pbr("kitchen_wood", 0.8f, triplanar: true, fallback: "#e0b07a")
+                : Look.Pbr("marble_01", 0.7f, triplanar: true, fallback: "#f2efe9");
             Look.Mesh(b, Look.Box(w + 0.06f, 0.07f, d + 0.06f), top, new Vector3(0, H / 2 - 0.035f, 0));
             // doors on the side facing the camera (+z)
             int n = Mathf.Max(1, Mathf.RoundToInt(w / 0.62f));
@@ -180,6 +218,8 @@ namespace OneBrain.Godot.World
                 var c = i % 2 == 0 ? "#4fa3ff" : "#ffb02e";
                 Look.Mesh(Flames, Look.Cylinder(0f, 0.025f, 0.1f, 6), Look.Toon(c, 0.5f, false, 0, c, 2.5f), new Vector3(Mathf.Cos(a) * 0.25f, 0.05f, Mathf.Sin(a) * 0.25f), shadow: false);
             }
+            StoveFire = FX.Vfx.Loop(this, FX.Vfx.Fire, stove + new Vector3(0, 0.05f, 0), 0.18f);
+            FX.Vfx.Stop(StoveFire);
             StoveGlow = new OmniLight3D { LightColor = new Color("ff7a2e"), OmniRange = 2.2f, LightEnergy = 0f, Position = stove + new Vector3(0, 0.35f, 0.2f) };
             AddChild(StoveGlow);
             StirBadge = Look.Label(this, "", stove + new Vector3(-0.55f, 0.4f, 0.6f), 0.28f, "#7fd3ff");
@@ -245,7 +285,7 @@ namespace OneBrain.Godot.World
         /// <summary>Height of the walkable/placeable surface under a point (floor 0, counter tops 0.9).</summary>
         public float Surface(Vector3 p)
         {
-            var q = PhysicsRayQueryParameters3D.Create(new Vector3(p.X, 3f, p.Z), new Vector3(p.X, -1f, p.Z), Body.PhysicsLayers.World);
+            using var q = PhysicsRayQueryParameters3D.Create(new Vector3(p.X, 3f, p.Z), new Vector3(p.X, -1f, p.Z), Body.PhysicsLayers.World);
             var hit = GetWorld3D().DirectSpaceState.IntersectRay(q);
             return hit.Count > 0 ? ((Vector3)hit["position"]).Y : 0f;
         }
@@ -257,7 +297,7 @@ namespace OneBrain.Godot.World
         {
             _exclude.Clear();
             foreach (var prop in Props.Values) if (prop.Held || !prop.Visible) _exclude.Add(prop.GetRid());
-            var q = PhysicsRayQueryParameters3D.Create(new Vector3(p.X, 3f, p.Z), new Vector3(p.X, -1f, p.Z), Body.PhysicsLayers.World | Body.PhysicsLayers.Props, _exclude);
+            using var q = PhysicsRayQueryParameters3D.Create(new Vector3(p.X, 3f, p.Z), new Vector3(p.X, -1f, p.Z), Body.PhysicsLayers.World | Body.PhysicsLayers.Props, _exclude);
             var hit = GetWorld3D().DirectSpaceState.IntersectRay(q);
             return hit.Count > 0 ? ((Vector3)hit["position"]).Y : 0f;
         }
@@ -265,6 +305,8 @@ namespace OneBrain.Godot.World
         /// <summary>Every prop back home, cleared of contents (a fresh mission).</summary>
         public void ResetProps()
         {
+            Garden?.ResetSoil();
+            Crowd?.ResetHatch();
             foreach (var p in Props.Values)
             {
                 p.Contents = 0; p.Chopped = false; p.Full = false;
@@ -275,6 +317,12 @@ namespace OneBrain.Godot.World
 
         public void Respawn(Prop p)
         {
+            if (p.IsVegetable && Garden != null)
+            {
+                p.Broken = false;
+                Garden.Bury(p, SpotOf(p.Kind));
+                return;
+            }
             p.LinearVelocity = Vector3.Zero;
             p.AngularVelocity = Vector3.Zero;
             p.GlobalTransform = new Transform3D(Basis.Identity, p.Home);

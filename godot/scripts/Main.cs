@@ -62,7 +62,7 @@ namespace OneBrain.Godot
             if (test == "match") { AddChild(new Tests.MatchTest(this)); return; }
             switch (_shot)
             {
-                case "practice": StartPractice(); break;
+                case "practice": case "garden": StartPractice(); break;
                 case "lobby": ShowLobby(); break;
                 case "match": AddChild(new Tests.MatchTest(this, screenshot: true)); break;
                 default: ShowTitle(); break;
@@ -227,8 +227,22 @@ namespace OneBrain.Godot
         private void Screenshot()
         {
             _shotFrames++;
-            int wait = _shot == "practice" ? 150 : _shot == "match" ? 9999 : 90;
+            if (_shot == "garden" && _shotFrames == 3) StageGarden();
+            int wait = _shot == "practice" || _shot == "garden" ? 150 : _shot == "match" ? 9999 : 90;
             if (_shotFrames == wait) SaveShot(_shot);
+        }
+
+        /// <summary>Screenshot set-up: the chef in the garden mid-dig, one vegetable already out, diners on the patio.</summary>
+        private void StageGarden()
+        {
+            var k = Session.Kitchen;
+            Session.Body.Teleport(new Vector3(-2.1f, 0, 4.45f), 0f);
+            var carrot = World.Garden.Spots[0];
+            for (int i = 0; i < World.Garden.DigsNeeded; i++) k.Garden.Dig(carrot, out _);
+            k.Garden.Dig(World.Garden.Spots[1], out _);
+            k.Garden.Carve(new Vector3(-1.9f, 0, 3.1f), 0.18f);
+            k.Crowd.Stage();
+            Session.Cam.Snap();
         }
 
         public void SaveShot(string name, bool quit = true)

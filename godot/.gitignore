@@ -5,3 +5,6 @@ obj/
 build/
 *.translation
 export_credentials.cfg
+# native extension binaries are committed (see Docs/Extensions.md)
+!addons/*/bin/
+!addons/*/bin/**

@@ -1,0 +1,8 @@
+[configuration]
+entry_symbol = "effekseer_library_init"
+compatibility_minimum = 4.2
+
+[libraries]
+; built from source (effekseer/EffekseerForGodot4 1.80.7, see Docs/Extensions.md)
+windows.x86_64 = "res://addons/effekseer/bin/windows/libeffekseer.x86_64.dll"
+linux.x86_64 = "res://addons/effekseer/bin/linux/libeffekseer.x86_64.so"

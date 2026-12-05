@@ -57,6 +57,64 @@ namespace OneBrain.Godot.World
             return m;
         }
 
+        private static readonly Dictionary<string, StandardMaterial3D> PbrCache = new Dictionary<string, StandardMaterial3D>();
+
+        private static Texture2D TryTex(string path) => ResourceLoader.Exists(path) ? ResourceLoader.Load<Texture2D>(path) : null;
+
+        /// <summary>
+        /// A physically based material from a Poly Haven (CC0) texture set in assets/cc0/&lt;id&gt;
+        /// (diffuse, OpenGL normal, AO/rough/metal). Falls back to a flat colour if the set is missing.
+        /// </summary>
+        public static StandardMaterial3D Pbr(string id, float uv = 1f, bool triplanar = false, string fallback = "#999999", string tint = null)
+        {
+            string key = id + uv + triplanar + tint;
+            if (PbrCache.TryGetValue(key, out var m)) return m;
+            string dir = $"res://assets/cc0/{id}/";
+            var diff = TryTex(dir + $"{id}_diff_1k.jpg") ?? TryTex(dir + $"textures/{id}_diff_1k.jpg");
+            var nor = TryTex(dir + $"{id}_nor_1k.jpg") ?? TryTex(dir + $"textures/{id}_nor_gl_1k.jpg");
+            var arm = TryTex(dir + $"{id}_arm_1k.jpg") ?? TryTex(dir + $"textures/{id}_arm_1k.jpg");
+            Texture2D packedRough = null;
+            if (diff == null)
+            {
+                // a Terrain3D-packed set (albedo + height in alpha, normal + roughness in alpha)
+                diff = TryTex(dir + $"{id}_albedo_height.png");
+                nor = TryTex(dir + $"{id}_normal_rough.png");
+                packedRough = nor;
+            }
+            m = new StandardMaterial3D { AlbedoColor = new Color(diff != null ? (tint ?? "#ffffff") : fallback), Roughness = 0.8f };
+            if (diff != null)
+            {
+                m.AlbedoTexture = diff;
+                if (nor != null) { m.NormalEnabled = true; m.NormalTexture = nor; m.NormalScale = 1f; }
+                if (packedRough != null) { m.RoughnessTexture = packedRough; m.RoughnessTextureChannel = BaseMaterial3D.TextureChannel.Alpha; m.Roughness = 1f; }
+                if (arm != null)
+                {
+                    m.AOEnabled = true; m.AOTexture = arm; m.AOTextureChannel = BaseMaterial3D.TextureChannel.Red; m.AOLightAffect = 0.4f;
+                    m.RoughnessTexture = arm; m.RoughnessTextureChannel = BaseMaterial3D.TextureChannel.Green; m.Roughness = 1f;
+                    m.MetallicTexture = arm; m.MetallicTextureChannel = BaseMaterial3D.TextureChannel.Blue; m.Metallic = 1f;
+                }
+                m.Uv1Scale = new Vector3(uv, uv, uv);
+                if (triplanar) { m.Uv1Triplanar = true; m.Uv1WorldTriplanar = true; m.Uv1TriplanarSharpness = 4f; }
+                m.TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmapsAnisotropic;
+            }
+            PbrCache[key] = m;
+            return m;
+        }
+
+        /// <summary>Instantiates a CC0 model from assets/cc0/&lt;id&gt;/&lt;id&gt;.gltf (null if it is missing).</summary>
+        public static Node3D Model(Node3D parent, string id, Vector3 pos, float yaw = 0f, float scale = 1f, bool shadow = true)
+        {
+            string path = $"res://assets/cc0/{id}/{id}.gltf";
+            if (!ResourceLoader.Exists(path)) return null;
+            var n = ResourceLoader.Load<PackedScene>(path).Instantiate<Node3D>();
+            n.Position = pos;
+            n.Rotation = new Vector3(0, yaw, 0);
+            n.Scale = Vector3.One * scale;
+            parent.AddChild(n);
+            if (!shadow) foreach (var mi in n.FindChildren("*", "MeshInstance3D", true, false)) ((MeshInstance3D)mi).CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
+            return n;
+        }
+
         public static MeshInstance3D Mesh(Node3D parent, Mesh mesh, Material mat, Vector3 pos, Vector3? rot = null, Vector3? scale = null, bool shadow = true)
         {
             var mi = new MeshInstance3D { Mesh = mesh, MaterialOverride = mat, Position = pos };

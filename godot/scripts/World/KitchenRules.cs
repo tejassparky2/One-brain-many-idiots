@@ -180,9 +180,12 @@ namespace OneBrain.Godot.World
                     if (s.Hidden <= 0) RespawnProp(p);
                     continue;
                 }
+                if (_k.Garden != null && _k.Garden.IsBuried(p)) continue; // still in the ground
                 var pos = p.GlobalPosition;
-                // fell out of the room (thrown over the hatch): bring it home
-                if (pos.Y < -2f || pos.X < -1 || pos.X > KitchenLayout.Width + 1 || pos.Z < -1 || pos.Z > KitchenLayout.Depth + 3f) { HideFor(p, 1.5f); continue; }
+                // fell out of the room (thrown over the hatch or the garden wall): bring it home
+                bool outside = pos.Y < -2f || pos.X > KitchenLayout.Width + 1 || pos.Z < -1 || pos.Z > KitchenLayout.Depth + 3f
+                    || (pos.X < -1 && !Garden.InGarden(pos));
+                if (outside) { HideFor(p, 1.5f); continue; }
 
                 if (p.IsVegetable && TryAbsorb(p)) continue;
 
@@ -282,6 +285,21 @@ namespace OneBrain.Godot.World
             var held = _body.Grip[i].Prop;
             var pot = Obj(PropKind.Pot);
             bool potOnStove = PotOnStove();
+
+            // an empty hand over the garden bed digs
+            if (held == null && _k.Garden != null && Garden.InBed(hand))
+            {
+                var freed = _k.Garden.Dig(hand, out bool dug);
+                if (dug) Emit(WorldEventKind.Dig, hand, ch);
+                if (freed != null)
+                {
+                    var fs = _state[freed];
+                    fs.OnFloor = true; // landing in the bed is not a "drop"
+                    fs.LastChannel = ch;
+                    Emit(WorldEventKind.Unearth, freed.GlobalPosition, ch, freed.Tag);
+                }
+                if (dug || freed != null) return;
+            }
 
             if (held != null && held.Kind == PropKind.Knife && Flat(hand, KitchenLayout.ChoppingBoard) < 0.6f)
             {
@@ -629,6 +647,48 @@ namespace OneBrain.Godot.World
             NextChaosAt = Time + 40f + (float)_rng.NextDouble() * 25f;
         }
 
+        // ============================================================ where the job is (for crew bots walking the legs)
+
+        private bool Open(string id) { var s = _bridge.TaskState(id); return s == TaskState.Available || s == TaskState.InProgress; }
+
+        /// <summary>
+        /// Where the body should stand for the next unfinished job, as a crew bot sees it from public
+        /// information (it does not know the recipe or which customer is right). Null: stay put.
+        /// </summary>
+        public Vector3? WalkGoal()
+        {
+            Vector3 Stand(Vec2 station, float dz = 1.05f) => new Vector3(station.X, 0, station.Y + dz);
+            bool holding(PropKind k) => _body.Grip[0].Prop?.Kind == k || _body.Grip[1].Prop?.Kind == k;
+            if (Open("gather_ingredients"))
+            {
+                foreach (var k in new[] { PropKind.Carrot, PropKind.Tomato, PropKind.Onion })
+                    if (holding(k)) return Stand(V2(Obj(PropKind.PrepBowl).GlobalPosition));
+                foreach (var k in new[] { PropKind.Carrot, PropKind.Tomato, PropKind.Onion })
+                {
+                    var p = Obj(k);
+                    if (!Available(p)) continue;
+                    var at = p.GlobalPosition;
+                    if (_k.Garden != null && (_k.Garden.IsBuried(p) || Garden.InGarden(at))) return new Vector3(at.X + 0.6f, 0, at.Z);
+                }
+            }
+            if (Open("chop_vegetables")) return Stand(KitchenLayout.ChoppingBoard);
+            if (Open("cook_soup")) return Stand(KitchenLayout.Stove);
+            if (Open("serve_customer"))
+            {
+                var bowl = Obj(PropKind.SoupBowl);
+                if (bowl.Full && bowl.Held) return new Vector3((KitchenLayout.CustomerA.X + KitchenLayout.CustomerB.X) / 2, 0, KitchenLayout.HatchArea.MinY - 0.75f);
+                return Stand(KitchenLayout.Stove);
+            }
+            if (Open("clean_station"))
+            {
+                bool sponge = holding(PropKind.Sponge);
+                if (!sponge) return new Vector3(KitchenLayout.SpongeHome.X, 0, KitchenLayout.SpongeHome.Y - 0.85f);
+                if (WipeDone < WipeDistanceNeeded) return new Vector3(KitchenLayout.GreaseSpot.X, 0, KitchenLayout.GreaseSpot.Y + 1.15f);
+                return new Vector3(KitchenLayout.SinkBasin.X, 0, KitchenLayout.SinkBasin.Y - 0.85f);
+            }
+            return null;
+        }
+
         // ============================================================ in-world progress badges
 
         private void UpdateBadges()
@@ -645,6 +705,7 @@ namespace OneBrain.Godot.World
             float heat = PotOnStove() && PotVeg ? 1f : 0.25f;
             _k.Flames.Scale = new Vector3(1, heat * (0.8f + 0.2f * Mathf.Sin(Time * 20f)), 1);
             _k.StoveGlow.LightEnergy = heat * 1.4f;
+            if (heat > 0.9f) FX.Vfx.Resume(_k.StoveFire); else FX.Vfx.Stop(_k.StoveFire);
         }
 
         /// <summary>The kitchen shows the recipe on the card only to whoever is allowed to read it.</summary>

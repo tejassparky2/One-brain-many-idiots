@@ -253,6 +253,15 @@ namespace OneBrain.Godot.UI
             _feedPanel.Visible = _feed.Count > 0;
         }
 
+        private int BuriedVeg()
+        {
+            var g = _s.Kitchen?.Garden;
+            if (g == null) return 0;
+            int n = 0;
+            foreach (var pl in g.Plots) if (pl.Buried) n++;
+            return n;
+        }
+
         private string TaskLines(System.Func<string, (TaskState state, int steps, string[] names, int gate)> get, IEnumerable<string> ids)
         {
             var sb = new StringBuilder();
@@ -262,7 +271,11 @@ namespace OneBrain.Godot.UI
                 string mark = state == TaskState.Completed ? "[OK]" : state == TaskState.Locked ? "[--]" : "[  ]";
                 sb.Append(mark).Append(' ').Append(TaskName(id)).Append("  ").Append(steps).Append('/').Append(names.Length);
                 if (state == TaskState.Available || state == TaskState.InProgress)
-                    if (steps < names.Length) sb.Append("\n      next: ").Append(names[steps]);
+                    if (steps < names.Length)
+                    {
+                        sb.Append("\n      next: ").Append(names[steps]);
+                        if (id == "gather_ingredients" && BuriedVeg() > 0) sb.Append("\n      (dig them up in the GARDEN: west door, empty hand + Use)");
+                    }
                 if (state == TaskState.Locked && gate > 0 && _s.Match != null && _s.Match.MeetingSlotsPassed < gate) sb.Append("  (after meeting ").Append(gate).Append(')');
                 sb.Append('\n');
             }

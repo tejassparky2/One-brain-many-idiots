@@ -1,0 +1,13 @@
+[configuration]
+
+entry_symbol = "voxel_library_init"
+compatibility_minimum = "4.4.1"
+
+[libraries]
+
+; built from source (Zylann/godot_voxel, GDExtension build, see Docs/Extensions.md);
+; the release library also serves editor/debug runs
+linux.debug.x86_64 = "res://addons/zylann.voxel/bin/libvoxel.linux.template_release.x86_64.so"
+linux.release.x86_64 = "res://addons/zylann.voxel/bin/libvoxel.linux.template_release.x86_64.so"
+windows.debug.x86_64 = "res://addons/zylann.voxel/bin/libvoxel.windows.template_release.x86_64.dll"
+windows.release.x86_64 = "res://addons/zylann.voxel/bin/libvoxel.windows.template_release.x86_64.dll"

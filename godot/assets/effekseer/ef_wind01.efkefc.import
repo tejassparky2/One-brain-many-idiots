@@ -1,0 +1,17 @@
+[remap]
+
+importer="effekseer.effect"
+type="Resource"
+uid="uid://buenvstqlhjw3"
+path="res://.godot/imported/ef_wind01.efkefc-97c413937c813dae0434ecf0f6e6c482.res"
+
+[deps]
+
+source_file="res://assets/effekseer/ef_wind01.efkefc"
+dest_files=["res://.godot/imported/ef_wind01.efkefc-97c413937c813dae0434ecf0f6e6c482.res"]
+
+[params]
+
+scale=1.0
+data_type=0
+compress=true

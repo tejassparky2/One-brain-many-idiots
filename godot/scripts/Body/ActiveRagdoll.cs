@@ -43,6 +43,10 @@ namespace OneBrain.Godot.Body
         public bool Fallen { get; private set; }
         public bool Splits { get; private set; }
         public bool Crouching { get; private set; }
+        /// <summary>0..1: how far the body is bent over so an empty hand can reach the ground.</summary>
+        public float Stoop { get; private set; }
+        private float _stoopHold, _stoopGrace;
+        private readonly bool[] _lowReach = new bool[2];
         public bool Bracing { get; private set; }
         public float FacingYaw { get; private set; }      // radians, 0 = facing +X, PI/2 = facing +Z
         public float LookYaw { get; private set; }
@@ -226,6 +230,23 @@ namespace OneBrain.Godot.Body
             Crouching = !frozen && torso.Human && torso.Input.Action;
             Bracing = !frozen && torso.Human && torso.Input.Grab;
 
+            // ---------------------------------------------------------- stoop: an empty hand pushed out over low ground
+            // (holding Grab or Use) bends the whole body down so it can reach the floor or the garden soil
+            for (int i = 0; i < 2; i++)
+            {
+                var d = drives[i == 0 ? (int)BodyChannel.LeftArm : (int)BodyChannel.RightArm];
+                _lowReach[i] = false;
+                if (frozen || Fallen || !d.Human || Grip[i].Holding || !(d.Input.Grab || d.Input.Action)) continue;
+                var a = Axis(d);
+                if (a.Length() < (_stoopHold > 0f ? 0.05f : 0.3f)) continue;
+                var sh = Chest.GlobalTransform * new Vector3(i == 0 ? -0.31f : 0.31f, 0.24f, 0);
+                var tgt = new Vector3(sh.X + a.X * Reach, 0, sh.Z + a.Y * Reach);
+                if ((reachSurface ?? surfaceHeight)(tgt) < 0.3f) { _lowReach[i] = true; _stoopHold = 0.6f; }
+            }
+            _stoopHold = Mathf.Max(0f, _stoopHold - dt);
+            Stoop = Mathf.MoveToward(Stoop, _stoopHold > 0f && !Fallen ? 1f : 0f, dt * 3.5f);
+            _stoopGrace = Mathf.Max(Stoop, _stoopGrace - dt * 0.7f); // the chest needs a moment to straighten up
+
             // ---------------------------------------------------------- legs decide where the body goes
             var legs = new[] { drives[(int)BodyChannel.LeftLeg], drives[(int)BodyChannel.RightLeg] };
             var dir = new Vector2[2];
@@ -264,7 +285,7 @@ namespace OneBrain.Godot.Body
             // ---------------------------------------------------------- balance and falling
             var up = Chest.GlobalBasis.Y;
             float tilt = Mathf.Acos(Mathf.Clamp(up.Dot(Vector3.Up), -1f, 1f));
-            _tiltTimer = tilt > 1.0f && !Fallen && _getUp >= 1f ? _tiltTimer + dt : 0f;
+            _tiltTimer = tilt > 1.0f + _stoopGrace * 1.1f && !Fallen && _getUp >= 1f ? _tiltTimer + dt : 0f;
             if (!Fallen && !frozen && (Balance <= 0f || _tiltTimer > 0.35f)) FallNow();
             if (Fallen)
             {
@@ -286,7 +307,7 @@ namespace OneBrain.Godot.Body
             // ---------------------------------------------------------- stand: hover spring + upright torques
             var pelvisPos = Pelvis.GlobalPosition;
             float ground = surfaceHeight(pelvisPos);
-            float height = StandHeight - (Crouching ? 0.22f : 0f) - (Splits ? 0.25f : 0f);
+            float height = StandHeight - (Crouching ? 0.22f : 0f) - (Splits ? 0.25f : 0f) - Stoop * 0.42f;
             float above = pelvisPos.Y - ground;
             if (gettingUp)
             {
@@ -299,7 +320,7 @@ namespace OneBrain.Godot.Body
                 float lift = (_totalMass * 9.8f + (height - above) * 2600f - Pelvis.LinearVelocity.Y * 380f) * strength;
                 Pelvis.ApplyCentralForce(new Vector3(0, Mathf.Clamp(lift, 0, _totalMass * 25f), 0));
             }
-            float leanFwd = Mathf.Clamp(DesiredVelocity.Length() * 0.08f, 0f, 0.2f) + (Crouching ? 0.35f : 0f);
+            float leanFwd = Mathf.Clamp(DesiredVelocity.Length() * 0.08f, 0f, 0.2f) + (Crouching ? 0.35f : 0f) + Stoop * 1.05f;
             float t = Time.GetTicksMsec() / 1000f;
             var bodyBasis = YawBasis(FacingYaw)
                 * new Basis(Vector3.Right, -leanFwd + Mathf.Sin(t * 9.5f) * wobble * 0.3f)
@@ -365,6 +386,7 @@ namespace OneBrain.Godot.Body
                     float surf = (reachSurface ?? surfaceHeight)(target);
                     float y = surf > 0.3f ? surf + 0.12f : (a.Length() < 0.25f ? shoulder.Y - 0.45f : shoulder.Y - 0.2f);
                     if (Grip[i].Holding && surf < 0.3f) y = Mathf.Max(y, shoulder.Y - 0.25f);
+                    if (_lowReach[i] || (Stoop > 0.3f && !Grip[i].Holding && surf < 0.3f && (d.Input.Grab || d.Input.Action))) y = surf + 0.07f;
                     target.Y = y;
                     armStrength = 1f;
                 }
@@ -376,7 +398,8 @@ namespace OneBrain.Godot.Body
                 }
                 // keep within reach of the shoulder (arms are not rubber in 3D)
                 var off = target - shoulder;
-                if (off.Length() > Reach) target = shoulder + off.Normalized() * Reach;
+                float reach = Reach * (1f + Stoop * 0.35f);
+                if (off.Length() > reach) target = shoulder + off.Normalized() * reach;
                 HandTarget[i] = target;
                 float armMass = Hand[i].Mass + ForeArm[i].Mass + UpperArm[i].Mass + (Grip[i].Holding ? Grip[i].Prop.Mass : 0f);
                 Pull(Hand[i], target, 220f * armStrength, 20f * armStrength, armMass, 500f);

@@ -15,8 +15,10 @@ else's limb, cause an "accident" and let them take the blame.
 
 - **Godot edition (PC, Steam target)**: Godot 4.7 C# with Jolt physics. A physics-driven active
   ragdoll where every limb is a separate player's channel, a 3D kitchen, couch matches with bots,
-  a solo Practice kitchen, synthesised sound, streamer mode and Steam hooks. Windows and Linux
-  builds export. See [`Docs/GodotEdition.md`](Docs/GodotEdition.md) and the release checklist in
+  a solo Practice kitchen, synthesised sound, streamer mode and Steam hooks. The restaurant sits in
+  a Terrain3D landscape. Vegetables are dug out of a Voxel Tools garden bed. Effects use Effekseer,
+  and customers and bot-driven legs walk on Recast navmeshes. Art is CC0 from Poly Haven. Windows and
+  Linux builds export. See [`Docs/GodotEdition.md`](Docs/GodotEdition.md) and the release checklist in
   [`Docs/Steam.md`](Docs/Steam.md). Online play is not done yet; it is first on the roadmap.
 - **Browser edition**: online multiplayer today. An ASP.NET Core server runs the authoritative
   rules and a 2D kitchen simulation, and a Three.js client renders it in the browser.
@@ -96,6 +98,8 @@ G ping, B bookmark, Enter chat, 1–6 hijack (Saboteur).
 | Voice chat | **Not done** (text chat, emotes and pings only) | — |
 | Godot edition: active ragdoll, 3D kitchen task rules, couch match flow | Implemented, verified headless | `--test=ragdoll`, `--test=kitchen` (every required task done by the ragdoll's hands), `--test=match` (full match). All PASS, including in the exported Linux binary |
 | Godot edition: visuals, UI, effects, synthesised audio | Implemented; **checked only in software-rendered screenshots** | `Docs/screenshots/godot-*.png`, Known issues G5 |
+| Godot edition: garden digging (Voxel Tools), walking customers and bot legs (Recast navmesh) | Implemented, verified headless | `--test=kitchen` digs all three vegetables out of voxel soil and checks both navmesh paths |
+| Godot edition: Terrain3D landscape, Effekseer effects | Built from source and loading. **Terrain3D seen only under the OpenGL renderer** (it crashes the software Vulkan driver used here, so that driver gets a mesh fallback). Neither has run on a real GPU or on Windows | [`Docs/Extensions.md`](Docs/Extensions.md), Known issues G8–G9 |
 | Godot exports (Windows x86_64, Linux x86_64) | Both built. **Linux run; Windows never launched** | `Docs/GodotEdition.md#export` |
 | Steam (achievements, rich presence) | Code in place; **never run against Steam**; needs your App ID | `Docs/Steam.md`, Known issues G3 |
 | Godot online multiplayer, Steam lobbies, audience features | **Not done** (roadmap) | `Docs/Steam.md` |
@@ -126,12 +130,16 @@ godot/                          Godot 4.7 C# edition (PC / Steam target)
   scripts/UI/, scripts/FX/      HUD and screens; particles, pop-ups, synthesised audio
   scripts/Platform/             Steam service
   scripts/Tests/                Headless ragdoll / kitchen / match tests
+  addons/                       Terrain3D, Voxel Tools, Effekseer (compiled from source; Linux + Windows)
+  assets/cc0/, assets/effekseer/  CC0 textures, models and sky (Poly Haven); sample effects (MIT)
 e2e/                            Playwright browser tests (multi-client, local seats, spectator, resume)
 Docs/
   GameDesign.md                 Rules as implemented, numbers, open questions
   TechnicalDesign.md            Architecture and decision records (rules core)
   BrowserEdition.md             Simulation, server, protocol and client design
   GodotEdition.md               Godot edition: modes, controls, architecture, tests, export
+  Extensions.md                 How the native extensions were built, fallbacks, what is verified
+  Credits.md                    Third-party code, effects and CC0 art
   Steam.md                      Steam release checklist and roadmap
   EdgeCases.md                  Edge cases from the brief, with test names
   KnownIssues.md                Limitations and design risks

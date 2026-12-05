@@ -28,8 +28,10 @@ Exported builds: see *Export* below.
 ## Modes
 
 - **Party match (couch)**: 4–6 seats on one screen. People join in the lobby with Enter (keyboard)
-  or A (gamepad). Bots fill the empty seats (+ BOT with P / X). Bots never drive the body: their
-  limbs go on auto-assist, and anyone with a free stick can **pilot** a vacant limb (P / X). A bot
+  or A (gamepad). Bots fill the empty seats (+ BOT with P / X). A bot that owns a leg walks the
+  body toward the current job along the kitchen navmesh. Bots never use the hands: bot arms, head and
+  torso stay on auto-assist. Anyone with a free stick can **pilot** a vacant limb (P / X), which
+  takes it away from the bot. A bot
   can be the Saboteur and will hijack human-driven limbs. Each person drives up to two limbs: the
   first with the left stick / WASD, the second with the right stick / IJKL or arrows. **Peek**
   (hold Tab / Y) shows your role, objectives and private observations. The Saboteur also gets the
@@ -39,6 +41,11 @@ Exported builds: see *Export* below.
   release to let go. Q / E use the left / right hand (chop, stir, turn the dial, ladle, throw),
   Space uses both, Ctrl crouches, F braces. On a gamepad: sticks, triggers grab, bumpers use.
   It tracks the same task graph as a match, with no Saboteur.
+
+**The garden.** The vegetables start buried in the garden bed outside the west door. Walk up to a
+sprout, push an empty hand down at the soil and press its Use button: the chef stoops and digs.
+Three digs unearth the vegetable, which pops out ready to grab. The soil keeps the holes until the
+round resets.
 
 Hotkeys: F1 hides the HUD (clean feed), F2 cinematic camera, F11 fullscreen, mouse wheel zoom,
 H toggles control hints, Esc / Start pause.
@@ -56,6 +63,11 @@ H toggles control hints, Esc / Start pause.
 | Input | `scripts/Game/LocalInput.cs`, `FullBodyControl.cs` | Keyboard by physical key position (works on AZERTY and QWERTZ), any number of gamepads, mouse aim for Practice. |
 | UI | `scripts/UI/*` | Title, settings, couch lobby, HUD (tasks, balance, feed, player cards, private peeks, meeting board, voting), results with awards and highlights, pause. |
 | FX and audio | `scripts/FX/Fx.cs`, `Sfx.cs` | Particle bursts, pop-up words, camera shake. Every sound is synthesised at start-up; there are no audio files. |
+| Landscape | `scripts/World/Landscape.cs` | Procedural height field (flat plateau, a pit under the garden bed, noise hills). Rendered and collided by **Terrain3D** with slope-based grass/rock texturing, or by a mesh + `HeightMapShape3D` fallback. Procedural trees plus CC0 shrubs and ferns. |
+| Garden | `scripts/World/Garden.cs` | Soil is a signed-distance field in a **Voxel Tools** `VoxelBuffer`, meshed with Transvoxel and given a trimesh collider. Digging carves the field; buried vegetables are frozen in it until unearthed. |
+| Crowd and nav | `scripts/World/Crowd.cs`, `Customer.cs`, `scripts/Game/BotWalker.cs` | Two navmeshes baked at load through `NavigationServer3D` (Recast): the patio and the kitchen + garden. Served customers walk to a table, eat and walk back. Three more diners come and go. Bot-owned legs follow kitchen paths to the current job. |
+| Effects | `scripts/FX/Vfx.cs` | **Effekseer** emitters for hits, smashes, task glows, the burner flame, throws, digging and frost, on top of the Godot particle bursts. |
+| Dressing | `scripts/World/Dressing.cs`, `Look.cs` | CC0 Poly Haven PBR materials (floor tiles, marble, plaster, cobblestone, soil), HDRI sky, and models (tables, chairs, lamps, garden tools, kitchenware). |
 | Steam | `scripts/Platform/SteamService.cs` | Facepunch.Steamworks. Achievements and rich presence. A silent no-op without Steam or an App ID. See `Docs/Steam.md`. |
 
 ## Tests (headless, real physics)
@@ -74,8 +86,14 @@ The kitchen test aims the arms by script and snaps some tools into a hand where 
 carried bowls). It shows that the task rules work on real rigid-body state. It does not show that
 a person finds them easy to perform.
 
-Screenshots: `godot --path . --rendering-driver vulkan -- --shot=title|lobby|practice|match`
+Screenshots: `godot --path . --rendering-driver vulkan -- --shot=title|lobby|practice|match|garden`
 (saves to the Godot user data folder).
+
+## Native extensions
+
+Terrain3D, Voxel Tools and Effekseer are compiled from source and committed for Linux and Windows
+x86_64. Each has a pure-Godot fallback. Build steps, versions, switches and what has and hasn't been
+verified are in [`Extensions.md`](Extensions.md). Third-party credits are in [`Credits.md`](Credits.md).
 
 ## Export
 

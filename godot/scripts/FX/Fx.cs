@@ -21,10 +21,10 @@ namespace OneBrain.Godot.FX
             {
                 case WorldEventKind.Grab: Sfx.Play("grab", 1f, 0.5f); break;
                 case WorldEventKind.Drop: Sfx.Play("drop"); Burst(At(e.Pos, 0.05f), "#e8e2d6", 10, 1.5f, 0.06f); break;
-                case WorldEventKind.Throw: Sfx.Play("whoosh"); Word(p, "YEET!", "#ffd43b"); break;
-                case WorldEventKind.Break: Sfx.Play("crash"); Burst(At(e.Pos, 0.2f), "#fbf7ef", 24, 3.5f, 0.05f); Word(p, "CRASH!", "#ff6b6b", 1.3f); Camera?.Shake(0.45f); break;
+                case WorldEventKind.Throw: Sfx.Play("whoosh"); Vfx.Play(this, Vfx.Wind, p, 0.12f, 1.6f); Word(p, "YEET!", "#ffd43b"); break;
+                case WorldEventKind.Break: Sfx.Play("crash"); Burst(At(e.Pos, 0.2f), "#fbf7ef", 24, 3.5f, 0.05f); Vfx.Play(this, Vfx.Smash, At(e.Pos, 0.15f), 0.35f); Word(p, "CRASH!", "#ff6b6b", 1.3f); Camera?.Shake(0.45f); break;
                 case WorldEventKind.Spill: Sfx.Play("splash"); Burst(At(e.Pos, 0.4f), "#e0602a", 36, 3f, 0.05f); Word(p, "SPLASH!", "#ff922b", 1.3f); Camera?.Shake(0.3f); break;
-                case WorldEventKind.Fall: Sfx.Play("thud"); Sfx.Play("boing", 0.8f); Burst(At(e.Pos, 0.1f), "#d6c4aa", 20, 2f, 0.08f); Word(At(e.Pos, 1.8f), "OOF!", "#ffffff", 1.4f); Camera?.Shake(0.6f); break;
+                case WorldEventKind.Fall: Sfx.Play("thud"); Sfx.Play("boing", 0.8f); Burst(At(e.Pos, 0.1f), "#d6c4aa", 20, 2f, 0.08f); Vfx.Play(this, Vfx.Impact, At(e.Pos, 0.2f), 0.4f); Word(At(e.Pos, 1.8f), "OOF!", "#ffffff", 1.4f); Camera?.Shake(0.6f); break;
                 case WorldEventKind.Chop: Sfx.Play("chop"); Burst(p, "#ff8a3d", 8, 2f, 0.03f); Word(p, "CHOP!", "#ffd43b", 0.8f); break;
                 case WorldEventKind.ChopSlip: Sfx.Play("clang", 1.4f, 0.6f); Word(p, e.Text == "hold it steady" ? "HOLD IT STEADY!" : "NOTHING TO CHOP", "#ff6b6b", 0.8f); break;
                 case WorldEventKind.Dial: Sfx.Play("click"); Word(p + new Vector3(0, 0.1f, 0.4f), e.Text, "#ff922b", 0.9f); break;
@@ -32,14 +32,16 @@ namespace OneBrain.Godot.FX
                 case WorldEventKind.Tip: Sfx.Play("splash", 1.3f, 0.7f); Word(p, "IN IT GOES!", "#69db7c"); break;
                 case WorldEventKind.Ladle: Sfx.Play("bubble", 0.8f); if (e.Text != null) Word(p, "NEED AN EMPTY BOWL", "#ff6b6b", 0.8f); else Word(p, "SLOSH!", "#ff922b"); break;
                 case WorldEventKind.Absorb: Sfx.Play("bubble", 1.5f); Burst(p, "#69db7c", 10, 1.2f, 0.04f, up: true); Word(p, "+1", "#69db7c"); break;
-                case WorldEventKind.TaskStep: Sfx.Play("task"); Burst(p + Vector3.Up * 0.3f, "#ffd43b", 30, 3f, 0.04f, up: true, confetti: true); break;
+                case WorldEventKind.TaskStep: Sfx.Play("task"); Burst(p + Vector3.Up * 0.3f, "#ffd43b", 30, 3f, 0.04f, up: true, confetti: true); Vfx.Play(this, Vfx.Holy, p, 0.22f); break;
                 case WorldEventKind.WrongDelivery: Sfx.Play("buzz"); Word(p + Vector3.Up * 0.5f, "WRONG TABLE!", "#ff6b6b", 1.4f); Camera?.Shake(0.2f); break;
-                case WorldEventKind.Delivered: Sfx.Play("fanfare"); Burst(p + Vector3.Up * 0.5f, "#ffd43b", 60, 4f, 0.05f, up: true, confetti: true); Word(p + Vector3.Up * 0.5f, "DELIVERED!", "#69db7c", 1.6f); break;
+                case WorldEventKind.Delivered: Sfx.Play("fanfare"); Vfx.Play(this, Vfx.Holy, p, 0.5f); Burst(p + Vector3.Up * 0.5f, "#ffd43b", 60, 4f, 0.05f, up: true, confetti: true); Word(p + Vector3.Up * 0.5f, "DELIVERED!", "#69db7c", 1.6f); break;
                 case WorldEventKind.CartWarning: Sfx.Play("alarm"); break;
-                case WorldEventKind.CartHit: Sfx.Play("crash", 0.7f); Camera?.Shake(0.8f); Word(At(e.Pos, 1.8f), "TROLLEY'D!", "#ff6b6b", 1.4f); break;
+                case WorldEventKind.CartHit: Sfx.Play("crash", 0.7f); Vfx.Play(this, Vfx.Smash, At(e.Pos, 0.6f), 0.5f); Camera?.Shake(0.8f); Word(At(e.Pos, 1.8f), "TROLLEY'D!", "#ff6b6b", 1.4f); break;
                 case WorldEventKind.LightsOut: Sfx.Play("buzz", 0.6f); break;
                 case WorldEventKind.LightsOn: Sfx.Play("click", 0.7f); break;
-                case WorldEventKind.SlickWarning: Sfx.Play("alarm", 1.3f, 0.6f); break;
+                case WorldEventKind.Dig: Sfx.Play("dig", 0.9f + (e.Pos.X * 7.3f % 1f) * 0.2f); Burst(At(e.Pos, 0.08f), "#5b3a22", 14, 2.2f, 0.035f, up: true); Vfx.Play(this, Vfx.Gust, At(e.Pos, 0.05f), 0.12f, 1.4f, new Color("#8a6a4a")); break;
+                case WorldEventKind.Unearth: Sfx.Play("pop"); Sfx.Play("task", 1.2f, 0.6f); Burst(At(e.Pos, 0.15f), "#6b4a2a", 26, 3f, 0.04f, up: true); Vfx.Play(this, Vfx.Holy, At(e.Pos, 0.1f), 0.18f); Word(At(e.Pos, 0.9f), "GOT ONE!", "#a9e34b", 1.1f); break;
+                case WorldEventKind.SlickWarning: Sfx.Play("alarm", 1.3f, 0.6f); Vfx.Play(this, Vfx.Ice, At(e.Pos, 0.02f), 0.25f, 1f, new Color("#bfe9ff")); break;
             }
         }
 
